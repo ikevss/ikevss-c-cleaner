@@ -7,6 +7,7 @@
 > 🧹 专为 Windows AI 开发者设计的磁盘清理 Skill — 扫描 12 组目标，三灯分级，一键安全清理
 
 <p align="center">
+  <a href="https://ikevss.github.io/ikevss-c-cleaner/">官网</a> ·
   <a href="https://skills.sh/ikevss/ikevss-c-cleaner"><img src="https://skills.sh/badges/ikevss/ikevss-c-cleaner.svg" alt="skills.sh"></a>
   <img src="https://img.shields.io/badge/平台-Windows_10%2F11-blue?style=flat" alt="Windows">
   <img src="https://img.shields.io/badge/依赖-零_纯标准库-green?style=flat" alt="零依赖">
@@ -121,7 +122,7 @@ ikevss-c-cleaner/
 ## 扫描覆盖
 
 <table>
-<tr><th>用户空间</th><th>系统盲区（v2.0 新增）</th><th>开发缓存</th></tr>
+<tr><th>用户空间</th><th>系统盲区（社区版未覆盖）</th><th>开发缓存</th></tr>
 <tr><td valign="top">
   用户主目录<br>
   桌面 · 文档 · 图片<br>
