@@ -57,13 +57,13 @@ p{color:var(--sub)}
   letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
 .logo img{width:26px;height:26px;border-radius:7px}
 .nav-links{margin-left:auto;display:flex;align-items:center;gap:2px}
-.nav-links a{font-size:var(--fs-sm);color:var(--sub);text-decoration:none;padding:8px 12px;border-radius:var(--r-pill);
+.nav-links a:not(.nav-gh){font-size:var(--fs-sm);color:var(--sub);text-decoration:none;padding:8px 12px;border-radius:var(--r-pill);
   transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
-.nav-links a:hover{color:var(--ink);background:var(--surface)}
-.nav-gh{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;text-decoration:none;
+.nav-links a:not(.nav-gh):hover{color:var(--ink);background:var(--surface)}
+.nav-links a.nav-gh{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;text-decoration:none;
   font-size:var(--fs-sm);font-weight:600;padding:9px 16px;border-radius:var(--r-pill);white-space:nowrap;
   transition:background var(--dur) var(--ease),transform var(--dur) var(--ease)}
-.nav-gh:hover{background:#26282C;transform:translateY(-1px)}
+.nav-links a.nav-gh:hover{background:#26282C;color:#fff;transform:translateY(-1px)}
 .nav-gh svg{width:16px;height:16px;flex-shrink:0}
 
 /* ── 按钮 ── */
