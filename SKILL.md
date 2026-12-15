@@ -1,18 +1,12 @@
 ---
-name: ikevss-c-cleaner
-description: "ikevss C盘清理 | 智能分析Windows C盘空间占用、三灯分级清理建议、一键安全删除 | C盘清理,磁盘分析,存储空间,Windows清理,disk cleanup,storage analysis"
-  【做什么】纯 Windows 只读存储分析 — 扫描 12+ 组目标（含 Installer/ProgramData/回收站）→
-  三灯分级(🟢可自动清/🟡需判断/🔴建议卸载)→ 交互式 HTML 报告 + 本地服务一键删。
-  【何时用】用户抱怨磁盘空间不足、要求清理/分析/查看空间占用、想知道什么东西吃硬盘。
-  【触发词】磁盘满了/C盘满了/D盘满了/空间不够/清理空间/清理磁盘/清理C盘/占空间/
-  存储分析/磁盘分析/看一下存储/电脑空间/storage analysis/disk cleanup/清缓存/
-  哪些东西占地方/看下内存/内存满了/C盘清理/清理C盘空间。
-  【反触发】用户明确指运行内存/RAM(如"哪个进程吃内存/内存占用高")→ 那是 RAM 不是存储，不触发本 skill。
-  【纯 Windows·零第三方依赖】Python 3.10+ 标准库即可。
-  node_name: C盘清理(ikevss)
+name: ikev-cleaner
+description: C盘满了、磁盘空间不足、想清理缓存时使用。扫描 Windows 12 组占用目标（含 Installer、ProgramData、回收站，以及 Ollama/Docker/WSL/conda 等 AI 开发缓存），按「可放心清 / 需你判断 / 建议卸载」三色分级，生成网页报告，绿色项可一键移到回收站。全程只读扫描，删除前必确认，删错可从回收站恢复。
+when_to_use: 用户说「磁盘满了」「C盘满了」「D盘满了」「空间不够」「帮我清理一下C盘」「清理磁盘」「清缓存」「哪些东西占地方」「看一下存储空间」「电脑空间满了」「帮我想想怎么清理」，或询问磁盘空间被谁吃了、哪些缓存能删、Windows 存储分析。英文触发词：disk cleanup、disk full、storage analysis、free up space、clear cache。不适用于问运行内存/RAM 占用高（那是内存不是硬盘）。
+allowed-tools: Bash, Read, Write, Edit, Glob, Grep
+node_name: C盘清理助手
 ---
 
-# ikevss C盘清理
+# ikev-cleaner · C盘清理助手
 
 > 🧹 ikevss 系列 · C 盘智能清理 · 纯 Python 标准库 · 零依赖
 
@@ -357,7 +351,7 @@ A: 未测试。开发目标为 Windows 10/11。Win7 上 `os.scandir` 可能不�
 
 ## 与社区版 storage-analyzer 的差异
 
-| 维度 | 社区版 | ikevss C盘清理 |
+| 维度 | 社区版 | ikev-cleaner |
 |------|--------|--------------|
 | 平台 | macOS + Windows | Windows only |
 | 扫描目标 | 7 组 (Win) | 12 组 + dev_caches |
@@ -383,6 +377,14 @@ A: 未测试。开发目标为 Windows 10/11。Win7 上 `os.scandir` 可能不�
 - 聊天软件缓存：微信/企微/钉钉定期在 App 内清理
 
 ## 更新日志
+
+### v1.5.0 — 品牌简化 + 面向小白用户重写 (2026-12-15)
+
+- 技能品牌名从 `ikevss-c-cleaner` 简化为 **`ikev-cleaner`**（仓库名与安装命令不变）
+- 元信息改用 Anthropic 官方标准字段：`name` / `description` / `when_to_use` / `allowed-tools`
+- `description` + `when_to_use` 合计 393 字符（官方上限 1536）
+- README 全面重写：3 步安装引导、场景表、安全说明表格、Star 引导
+- 官网升级：新品牌名、面向小白的 Hero、Star 引导区块
 
 ### v1.4.0 — 删除功能修复 (2026-12-15)
 

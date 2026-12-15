@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="assets/icon-app.svg">
-<title>ikevss C盘清理 — 把 C 盘的呼吸空间还给你</title>
-<meta name="description" content="纯 Windows 只读磁盘分析工具。三灯分级、一键安全清理，删掉的都能从回收站找回来。">
+<title>ikev-cleaner · C盘清理助手 — 把 C 盘的呼吸空间还给你</title>
+<meta name="description" content="电脑空间满了？让 AI 帮你扫一遍 C 盘，用三种颜色告诉你什么能删、什么别碰。删错能从回收站找回来。">
 <style>
   /* ══════════════════════════════════════════════════════════
      DESIGN CONTRACT — 官网重设计 (2026-08-14)
@@ -80,8 +80,10 @@
   .nav a:hover{background:var(--accent-soft);color:var(--accent-strong)}
 
   /* ── 首屏：左文右图 ── */
-  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:start;
     padding:72px 0 64px;}
+  /* 仪表盘与标题顶端对齐（body 有 overflow-x:hidden，sticky 会失效，故不用 sticky） */
+  .hero .meter-panel{margin-top:12px}
   .kicker{display:inline-flex;align-items:center;gap:8px;
     font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--accent-strong);
     background:var(--accent-soft);border:1px solid #C9D9FC;
@@ -107,6 +109,39 @@
   .meta-line{margin-top:18px;font-size:12.5px;color:var(--sub)}
   .meta-line code{font-family:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;font-size:11.5px;
     background:var(--surface-2);padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--accent-strong)}
+
+  /* ── 支持的 AI 助手 ── */
+  .ai-support{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+  .ai-label{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:10px}
+  .ai-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:12px;color:var(--sub);background:var(--surface);border:1px solid var(--line);
+    padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .chip:hover{border-color:var(--accent);color:var(--accent-strong)}
+
+  /* ── 支持一下 · Star 引导 ── */
+  .star-cta{padding:8px 0 72px}
+  .star-inner{
+    background:linear-gradient(135deg,#0B2E6F 0%,#0456FC 100%);
+    border-radius:20px;padding:44px 48px;
+    display:grid;grid-template-columns:1.35fr .65fr;gap:40px;align-items:center;
+    box-shadow:0 18px 48px -16px rgba(4,86,252,.42);
+  }
+  .star-cta .sec-label{color:rgba(255,255,255,.72);margin-bottom:10px}
+  .star-cta h2{color:#fff;font-size:clamp(22px,2.4vw,29px);letter-spacing:-.02em;margin-bottom:12px;line-height:1.3}
+  .star-cta p{color:rgba(255,255,255,.86);font-size:15px;max-width:52ch;line-height:1.7}
+  .star-cta p b{color:#fff}
+  .star-cta .star-note{font-size:13.5px;color:rgba(255,255,255,.72);margin-top:12px}
+  .star-cta .star-note a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  .star-actions{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+  .btn.star-btn{background:#fff;color:#0B2E6F;justify-content:center;font-size:15.5px;padding:15px 24px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .btn.star-btn:hover{background:#fff;transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.24)}
+  .star-stats{display:flex;flex-direction:column;gap:7px}
+  .star-stat{font-size:13px;color:rgba(255,255,255,.78);line-height:1.5}
+  .star-stat b{color:#fff;font-weight:700}
+  @media(max-width:900px){
+    .star-inner{grid-template-columns:1fr;padding:34px 28px;gap:28px}
+  }
 
   /* ── 右侧：磁盘仪表（白卡） ── */
   .meter-panel{
@@ -268,14 +303,15 @@
   <!-- 导航 -->
   <header>
     <nav class="nav" aria-label="主导航">
-      <a class="logo" href="#" aria-label="ikevss C盘清理">
+      <a class="logo" href="#" aria-label="ikev-cleaner C盘清理助手">
         <img class="logo-icon" src="assets/icon-app.svg" width="30" height="30" alt="">
-        ikevss<span> · </span>C盘清理
+        ikev<span> · </span>cleaner
       </a>
       <div class="links">
         <a href="#tiers">三灯分级</a>
         <a href="#install">怎么装</a>
         <a href="#safe">安全承诺</a>
+        <a href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">⭐ 点个 Star</a>
         <a href="https://github.com/ikevss/ikevss-c-cleaner">GitHub</a>
         <span style="position:relative">
           <span class="xr-drop-trigger" style="cursor:pointer;font-size:14px;font-weight:500;color:var(--sub);display:flex;align-items:center;gap:4px;transition:color .2s" onmouseenter="this.style.color='var(--ink)'" onmouseleave="this.style.color='var(--sub)'" onclick="event.preventDefault()">资源 <svg class="xr-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;opacity:.4"><polyline points="6 9 12 15 18 9"/></svg></span>
@@ -300,14 +336,31 @@
   <!-- 首屏 -->
   <section class="hero">
     <div>
-      <div class="kicker">Claude Code Skill · Windows 10/11</div>
-      <h1>C 盘清理 Skill<em></em></h1>
-      <p class="lead">装了 Claude Code、OpenCode 这类 AI 工具之后，C 盘会被悄悄塞满几十 GB 缓存——npm、pip、uv、Playwright、十几个 Electron 应用的更新残留，你根本不知道去哪找。<strong>装这个 Skill，对 AI 说句话就能扫干净。</strong></p>
+      <div class="kicker">AI 助手技能 · Windows 10/11 · 小白友好</div>
+      <h1>C 盘满了？<em>让 AI 帮你看一眼</em></h1>
+      <p class="lead">几百 G 的硬盘只剩十几个 G，你不知道空间被谁吃了，也不敢乱删。<strong>装上这个技能，对 AI 说一句「帮我清理一下 C 盘」，它就扫一遍全盘，用三种颜色告诉你什么能删、什么要想一想、什么绝对别碰。</strong></p>
       <div class="cta">
-        <a class="btn primary" href="#install">怎么装 →</a>
-        <a class="btn ghost" href="https://github.com/ikevss/ikevss-c-cleaner">GitHub</a>
+        <a class="btn primary" href="#install">🚀 3 步装好</a>
+        <a class="btn ghost" href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">⭐ 帮个忙点个 Star</a>
       </div>
-      <div class="meta-line">装好后对 AI 说 <code>帮我清理一下 C 盘</code> 即可触发</div>
+      <div class="meta-line">装好后对 AI 说 <code>帮我清理一下 C 盘</code> 即可触发 · <strong style="color:var(--ink)">全程只读扫描，删错了能从回收站找回来</strong></div>
+
+      <div class="ai-support">
+        <span class="ai-label">支持这些 AI 助手</span>
+        <div class="ai-chips">
+          <span class="chip">Claude Code</span>
+          <span class="chip">Cursor</span>
+          <span class="chip">Trae</span>
+          <span class="chip">WorkBuddy</span>
+          <span class="chip">豆包</span>
+          <span class="chip">千问</span>
+          <span class="chip">Qoder</span>
+          <span class="chip">OpenCode</span>
+          <span class="chip">Codex</span>
+          <span class="chip">Windsurf</span>
+          <span class="chip">+ 更多</span>
+        </div>
+      </div>
     </div>
 
     <!-- 磁盘仪表 -->
@@ -342,7 +395,7 @@
         <div style="flex:1">
           <h3>发给 AI 助手自动安装</h3>
           <p style="margin-bottom:10px">把下面这段话发给你的 AI 助手，它会自动完成安装：</p>
-          <div class="code-block">帮我在 Claude Code 中安装 ikevss-c-cleaner 这个 Skill，用这个命令：npx skills add ikevss/ikevss-c-cleaner</div>
+          <div class="code-block">帮我在 Claude Code 中安装 ikev-cleaner 这个技能，用这个命令：npx skills add ikevss/ikevss-c-cleaner</div>
           <button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('div').textContent);this.textContent='已复制 ✓';setTimeout(()=>this.textContent='复制',1500)">复制这段话</button>
         </div>
       </div>
@@ -355,8 +408,9 @@
           <h3>命令行安装</h3>
           <p style="margin-bottom:10px">在终端执行：</p>
           <div class="code-block">npx skills add ikevss/ikevss-c-cleaner</div>
-          <p class="install-tip">或者手动 clone 整个仓库：</p>
-          <div class="code-block code-light">git clone https://github.com/ikevss/ikevss-c-cleaner.git %USERPROFILE%\\.claude\\skills\\ikevss-c-cleaner</div>
+          <p class="install-tip">或者手动 clone 整个仓库（注意目录名用技能名）：</p>
+          <div class="code-block code-light">git clone https://github.com/ikevss/ikevss-c-cleaner.git %USERPROFILE%\\.claude\\skills\\ikev-cleaner</div>
+          <p class="install-tip" style="margin-top:12px">💡 技能装好后在 AI 里叫 <b style="color:var(--accent-strong)">ikev-cleaner</b>；GitHub 仓库名保持 <code style="font-size:11.5px">ikevss-c-cleaner</code> 不变，老用户照常升级即可。</p>
         </div>
       </div>
 
@@ -465,7 +519,29 @@
     </div>
   </section>
 
-  <!-- ===== ikevss 资源网络 · 互链模块（统一，全站一致） ===== -->
+  <!-- ===== 支持一下 · Star 引导 ===== -->
+  <section class="star-cta">
+    <div class="star-inner">
+      <div class="star-text">
+        <div class="sec-label" style="margin-bottom:10px">帮个忙</div>
+        <h2>如果它帮你省下了一次「磁盘满了」的崩溃时刻</h2>
+        <p>点一下 <b>Star</b> ⭐ —— 这不只是个数字。它会让我知道这个工具真的帮到人了，也就更有动力继续维护、继续加新功能（比如手机照片清理、D 盘体检、开机自启清理）。</p>
+        <p class="star-note">遇到问题或想要新功能？提 <a href="https://github.com/ikevss/ikevss-c-cleaner/issues" rel="noopener">Issue</a> 就行，不用客气。</p>
+      </div>
+      <div class="star-actions">
+        <a class="btn star-btn" href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          点个 Star 支持我
+        </a>
+        <div class="star-stats">
+          <span class="star-stat"><b>Star</b> 让更多人看到它</span>
+          <span class="star-stat"><b>Fork</b> 拿去改成自己的版本</span>
+          <span class="star-stat"><b>Issue</b> 提需求和新功能</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
 <section class="xr" id="xr-resources" data-theme="light" aria-labelledby="xr-title">
   <style>
 .xr{--xr-accent:#16a085;font-family:"SF Pro Display","PingFang SC","Microsoft YaHei",-apple-system,sans-serif;padding:72px 24px 56px;margin:0}
@@ -509,8 +585,8 @@
 </section>
 <footer>
     <div class="foot">
-      <div class="foot-brand"><img src="assets/icon-app.svg" width="20" height="20" alt="" style="border-radius:5px;vertical-align:-4px"> ikevss C盘清理 · MIT 开源</div>
-      <div><a href="https://github.com/ikevss/ikevss-c-cleaner">GitHub</a>
+      <div class="foot-brand"><img src="assets/icon-app.svg" width="20" height="20" alt="" style="border-radius:5px;vertical-align:-4px"> ikev-cleaner · C盘清理助手 · MIT 开源</div>
+      <div><a href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">⭐ Star</a> · <a href="https://github.com/ikevss/ikevss-c-cleaner">GitHub</a>
         <span style="position:relative">
           <span class="xr-drop-trigger" style="cursor:pointer;font-size:14px;font-weight:500;color:var(--sub);display:flex;align-items:center;gap:4px;transition:color .2s" onmouseenter="this.style.color='var(--ink)'" onmouseleave="this.style.color='var(--sub)'" onclick="event.preventDefault()">资源 <svg class="xr-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;opacity:.4"><polyline points="6 9 12 15 18 9"/></svg></span>
           <div class="xr-drop-panel" style="display:none;position:absolute;right:0;top:100%;padding-top:6px;z-index:200" onmouseenter="this.style.display='block'" onmouseleave="this.style.display='none'">

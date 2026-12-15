@@ -5,6 +5,41 @@
 
 ## [未发布]
 
+## [1.5.0] - 2026-12-15
+
+品牌简化 + 面向小白用户重写 + 引导 Star。
+
+### 变更
+
+- **技能品牌名从 `ikevss-c-cleaner` 简化为 `ikev-cleaner`**。仓库名 `ikevss/ikevss-c-cleaner`
+  与安装命令 `npx skills add ikevss/ikevss-c-cleaner` **保持不变**（改名会破坏已有安装方式）。
+- **`SKILL.md` 元信息改用 Anthropic 官方标准字段**：
+  - `name` → `ikev-cleaner`
+  - `description` 改为「做什么 + 何时用」的自然语言描述（176 字符）
+  - 新增 `when_to_use` 字段，列出中英文触发词与**反触发**场景（问 RAM 内存占用不触发）
+  - 新增 `allowed-tools: Bash, Read, Write, Edit, Glob, Grep`
+  - 移除自定义的 `node_name` 字段
+  - `description` + `when_to_use` 合计 393 字符，在官方 1536 字符上限内
+- **README 全面重写**，面向完全不懂技术的日常办公用户：
+  - 新增「3 步用起来」安装引导（把仓库地址发给 AI 即可）
+  - 新增「它能帮我做什么」场景表（5 种日常场景对应做法）
+  - 新增「安全吗」表格，用大白话讲清只读扫描 / 三色分级 / 回收站可恢复
+  - 新增 Star 引导区块，说明「Star 不只是数字」并引导提 Issue
+  - 修正 skills.sh badge 为官方格式 `skills.sh/b/owner/repo`
+  - 顶部改为「🚀 怎么用 / 💡 能帮我做什么 / 🔒 安全吗」锚点导航
+- **官网 `docs/index.html` 升级**：
+  - 品牌名改为 `ikev · cleaner`，标题改为「ikev-cleaner · C盘清理助手」
+  - Hero 改为面向小白的问题式表达：「C 盘满了？让 AI 帮你看一眼」
+  - 新增「支持一下」渐变卡片区块，含 Star 按钮 + Star/Fork 徽章
+  - 导航栏新增「⭐ 点个 Star」入口，页脚新增 Star 链接
+  - 描述文案从开发者视角改为用户视角
+
+### 兼容
+
+- 技能名改为 `ikev-cleaner` 后，**旧名 `ikevss-c-cleaner` 的安装目录仍可识别**，
+  但建议重新安装以获得新名称。
+- 所有安装命令、GitHub 地址、官网地址**均未改变**，老用户无需任何操作。
+
 ## [1.4.0] - 2026-12-15
 
 修复「点击删除无法删除」的一组问题。所有改动均通过实测回归（21 项断言全绿）。
