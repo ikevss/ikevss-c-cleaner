@@ -1,167 +1,222 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="assets/icon-app.svg">
-<title>ikev-cleaner · C盘清理助手 — 让 AI 帮你看清 C 盘</title>
-<meta name="description" content="C盘满了？让 AI 帮你扫一遍，用三种颜色告诉你什么能删、什么别碰。删错能从回收站找回来。Windows 10/11，零依赖。">
-<meta property="og:title" content="ikev-cleaner · C盘清理助手">
-<meta property="og:description" content="让 AI 帮你看清 C 盘：什么能删、什么别碰。">
-<meta property="og:type" content="website">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ikev-cleaner · C 盘清理助手</title>
+<meta name="description" content="C 盘红了？装一个 AI 技能，说一句话就能扫完整个 C 盘，用三种颜色告诉你哪些能删、哪些别碰。删掉的还能从回收站找回来。">
+<meta property="og:title" content="ikev-cleaner · C 盘清理助手">
+<meta property="og:description" content="C 盘红了？让 AI 帮你清干净。只读扫描、三色分级、默认进回收站。">
+<meta property="og:url" content="https://ikevss.github.io/ikevss-c-cleaner/">
+<link rel="icon" href="assets/icon-app.svg" type="image/svg+xml">
 <style>
-/* ══════════════════════════════════════════════════════════
-   ikev-cleaner 官网 · 瑞士/功能主义
-   方向：面向「被 C 盘逼烦的普通上班族」，为「3 秒看懂 + 装上」优化。
-   尺度：1 强调色 · 1 字体族+1 等宽 · 7 字号 · 1 圆角族 · 2 阴影 · 1 缓动。
-   记忆点：首屏一条会呼吸的磁盘容量条（红 → 扫描 → 绿）。
-   ══════════════════════════════════════════════════════════ */
+/* ── token ── */
 :root{
-  --bg:#F7F9FC; --surface:#FFFFFF; --surface-2:#EEF2F8;
-  --line:#E2E8F2; --line-strong:#CBD5E3;
-  --ink:#0F172A; --sub:#475569; --muted:#64748B;
+  --bg:#FFFFFF; --surface:#F5F6F8; --surface-2:#EDF0F3; --line:#E6E9EE; --line-2:#D9DEE5;
+  --ink:#0A0A0A; --sub:#54585F; --muted:#626870;
+  --ok:#16A34A; --ok-strong:#15803D; --ok-soft:#ECFDF5;
+  --warn:#D97706; --warn-strong:#B45309; --warn-soft:#FFFBEB;
+  --danger:#EF4444; --danger-strong:#B91C1C; --danger-soft:#FEF2F2;
+  --code-bg:#111214; --code-fg:#E8EBEF; --code-muted:#9AA1AB; --code-accent:#F5B971;
 
-  --accent:#2563EB; --accent-strong:#1D4ED8; --accent-soft:#DBEAFE;
+  --fs-xs:12px; --fs-sm:13px; --fs-base:15px; --fs-md:18px;
+  --fs-lg:24px; --fs-xl:34px; --fs-2xl:clamp(40px,6vw,72px);
 
-  --green:#047857; --green-bg:#D1FAE5;
-  --amber:#B45309; --amber-bg:#FEF3C7;
-  --red:#B91C1C;  --red-bg:#FEE2E2;
+  --r-sm:8px; --r:14px; --r-lg:22px; --r-xl:32px; --r-pill:999px;
+  --sh-1:0 1px 2px rgba(10,10,10,.05),0 4px 14px rgba(10,10,10,.05);
+  --sh-2:0 18px 50px rgba(10,10,10,.10);
 
-  /* 容量条专用：降低饱和度让条不抢过强调色，同时保证白字 ≥3:1 */
-  --bar-green:#059669; --bar-amber:#D97706; --bar-red:#DC2626;
-
-  --fs-xs:12px; --fs-sm:13px; --fs-base:15px; --fs-md:17px;
-  --fs-lg:20px; --fs-xl:28px; --fs-2xl:clamp(36px,5vw,56px);
-
-  --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px;
-
-  --sh-1:0 1px 2px rgba(15,23,42,.05);
-  --sh-2:0 8px 24px -12px rgba(15,23,42,.18);
-
-  --ease:cubic-bezier(.16,1,.3,1); --dur:260ms;
-
-  --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:40px; --sp-5:64px;
+  --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:40px; --sp-5:64px; --sp-6:96px;
 
   --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 
-  /* 反色面上的文字色（深色块上用） */
-  --on-dark:#FFFFFF; --on-dark-sub:#94A3B8; --on-dark-soft:#CBD5E1;
-  --code-bg:#0F172A; --code-fg:#E2E8F0; --code-accent:#7DD3FC;
-  --code-green:#6EE7B7; --code-amber:#FCD34D;
+  --ease:cubic-bezier(.22,.8,.26,1); --dur:260ms;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{
-  font-family:var(--sans); color:var(--ink); background:var(--bg);
-  line-height:1.65; overflow-x:hidden; -webkit-font-smoothing:antialiased;
-}
-img{max-width:100%;height:auto;display:block}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.65;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased}
+img,svg{display:block}
 a{color:inherit}
 code{font-family:var(--mono);font-size:.92em}
-.ink{color:var(--ink)}
-.dim{color:var(--muted)}
-.mono{font-family:var(--mono);font-size:var(--fs-xs)}
-::selection{background:var(--accent-soft);color:var(--accent-strong)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r-sm)}
+::selection{background:#DCFCE7;color:#0A0A0A}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
 
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-section{padding:var(--sp-4) 0}
-h2{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em;line-height:1.25;margin-bottom:var(--sp-2)}
+section{padding:80px 0}
+h2{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-bottom:12px}
+h2 + p{color:var(--sub);font-size:var(--fs-base);max-width:56ch}
 p{color:var(--sub)}
-code{font-family:var(--mono);font-size:.92em}
 
 /* ── 导航 ── */
-.nav-wrap{position:sticky;top:0;z-index:50;background:rgba(247,249,252,.86);
-  backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:var(--sp-2);height:62px}
+.nav-wrap{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);
+  backdrop-filter:saturate(1.5) blur(12px);border-bottom:1px solid rgba(10,10,10,.06)}
+.nav{display:flex;align-items:center;gap:var(--sp-2);height:64px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:var(--fs-base);
   letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
-.logo img{width:28px;height:28px;border-radius:var(--r-sm)}
-.logo b{color:var(--accent);font-weight:700}
+.logo img{width:26px;height:26px;border-radius:7px}
 .nav-links{margin-left:auto;display:flex;align-items:center;gap:2px}
-.nav-links a{font-size:var(--fs-sm);color:var(--sub);text-decoration:none;
-  padding:7px 11px;border-radius:var(--r-sm);transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
-.nav-links a:hover{color:var(--ink);background:var(--surface-2)}
-.nav-cta{background:var(--surface);color:var(--accent-strong);font-weight:600;
-  padding:8px 15px;border-radius:var(--r-sm);border:1px solid var(--accent-soft)}
-.nav-cta:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+.nav-links a{font-size:var(--fs-sm);color:var(--sub);text-decoration:none;padding:8px 12px;border-radius:var(--r-pill);
+  transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.nav-links a:hover{color:var(--ink);background:var(--surface)}
+.nav-gh{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;text-decoration:none;
+  font-size:var(--fs-sm);font-weight:600;padding:9px 16px;border-radius:var(--r-pill);white-space:nowrap;
+  transition:background var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.nav-gh:hover{background:#26282C;transform:translateY(-1px)}
+.nav-gh svg{width:16px;height:16px;flex-shrink:0}
 
 /* ── 按钮 ── */
 .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;
-  font-size:var(--fs-base);padding:12px 22px;border-radius:var(--r);
-  border:1px solid transparent;transition:transform var(--dur) var(--ease),
-  background var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.btn-primary{background:var(--accent);color:var(--on-dark);box-shadow:var(--sh-1)}
-.btn-primary:hover{background:var(--accent-strong);transform:translateY(-2px);box-shadow:var(--sh-2)}
-.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
-.btn-secondary:hover{border-color:var(--accent);color:var(--accent-strong);transform:translateY(-2px)}
-.btn svg{width:17px;height:17px;flex-shrink:0}
+  font-size:var(--fs-base);padding:13px 26px;border-radius:var(--r-pill);border:1px solid transparent;
+  transition:transform var(--dur) var(--ease),background var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.btn svg{width:16px;height:16px;flex-shrink:0}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:#26282C;transform:translateY(-2px)}
+.btn-secondary{background:#fff;color:var(--ink);border-color:var(--line-2)}
+.btn-secondary:hover{border-color:#B9C0CA;transform:translateY(-2px)}
 
 /* ── 首屏 ── */
-.hero{padding:var(--sp-5) 0 var(--sp-4)}
-.hero h1{font-size:var(--fs-2xl);font-weight:800;letter-spacing:-.035em;line-height:1.1;margin-bottom:var(--sp-2);
-  overflow-wrap:anywhere}
-.hero h1 em{font-style:normal;color:var(--accent)}
-.hero-sub{font-size:var(--fs-md);color:var(--sub);max-width:54ch;margin-bottom:var(--sp-4);
-  overflow-wrap:anywhere}
-.hero-sub b{color:var(--ink);font-weight:600}
-
-/* ── 记忆点：磁盘容量条 ── */
-.disk{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--sh-2);margin-bottom:var(--sp-3);min-width:0}
-.disk-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2);min-width:0}
-.disk-label{font-size:var(--fs-sm);color:var(--muted);font-weight:500;white-space:nowrap}
-.disk-free{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.02em;white-space:nowrap}
-.disk-free b{color:var(--accent);font-variant-numeric:tabular-nums}
-.disk-free small{font-size:var(--fs-sm);font-weight:500;color:var(--muted);margin-left:4px}
-
-.bar{position:relative;display:flex;height:34px;border-radius:var(--r-sm);overflow:hidden;
-  background:var(--surface-2);width:100%;min-width:0}
-.seg{position:relative;display:flex;align-items:center;justify-content:center;
-  font-size:var(--fs-xs);font-weight:600;color:var(--on-dark);overflow:hidden;
-  min-width:0;white-space:nowrap}
-.seg-green{background:var(--bar-green);flex:0 0 26%}
-.seg-amber{background:var(--bar-amber);flex:0 0 44%}
-.seg-red{background:var(--bar-red);flex:0 0 30%}
-.seg::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
-  transform:translateX(-100%);animation:sweep 3.6s var(--ease) infinite}
-.seg-amber::after{animation-delay:.9s}
-.seg-red::after{animation-delay:1.8s}
-@keyframes sweep{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
-
-.legend{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);color:var(--sub)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:9px;height:9px;border-radius:var(--r-pill);flex-shrink:0}
-.legend i.g{background:var(--green)} .legend i.a{background:var(--amber)} .legend i.r{background:var(--red)}
-.legend b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-
-.hero-actions{display:flex;gap:var(--sp-1);align-items:center;flex-wrap:wrap;margin-bottom:var(--sp-2)}
+.hero{padding:var(--sp-6) 0 var(--sp-5);text-align:center}
+.hero h1{font-size:var(--fs-2xl);font-weight:700;letter-spacing:-.035em;line-height:1.08;
+  margin-bottom:20px;overflow-wrap:anywhere}
+.hero h1 .mark{box-shadow:inset 0 -.14em 0 rgba(22,163,74,.22)}
+.hero-sub{font-size:var(--fs-md);color:var(--sub);max-width:36em;margin:0 auto 32px;overflow-wrap:anywhere}
+.hero-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
 .hero-hint{font-size:var(--fs-sm);color:var(--muted)}
-.hero-hint code{background:var(--surface-2);border:1px solid var(--line);
-  padding:3px 9px;border-radius:var(--r-sm);color:var(--accent-strong);font-weight:500}
+.hero-hint code{background:var(--surface);border-radius:6px;padding:2px 8px;color:var(--ink);font-weight:500}
 
-/* ── 三灯分级：横向三列，细线分隔（不套卡片） ── */
-.tiers-head{max-width:62ch;margin-bottom:var(--sp-4)}
-.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;
-  border-top:1px solid var(--line)}
-.tier{padding:var(--sp-3) var(--sp-3) var(--sp-3) 0}
-.tier + .tier{border-left:1px solid var(--line);padding-left:var(--sp-3)}
-.tier h3{display:flex;align-items:center;gap:8px;font-size:var(--fs-md);font-weight:700;
-  margin-bottom:var(--sp-1);letter-spacing:-.01em}
-.tier h3 svg{width:15px;height:15px;flex-shrink:0}
-.tier-green h3 svg{color:var(--green)} .tier-amber h3 svg{color:var(--amber)} .tier-red h3 svg{color:var(--red)}
-.tier p{font-size:var(--fs-base);margin-bottom:var(--sp-2)}
+/* ── 3D 首屏视觉：磁盘 + 容量卡片 + 小橙 ── */
+.art{position:relative;height:clamp(340px,44vw,520px);margin-top:48px;border-radius:var(--r-xl);
+  overflow:hidden;border:1px solid var(--line);text-align:left;
+  background:linear-gradient(180deg,#F8F9FB 0%,#EFF2F6 100%)}
+.art::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(46% 52% at 50% 54%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 70%)}
+.scene{position:absolute;inset:0;perspective:1100px;perspective-origin:50% 44%}
+.ground{position:absolute;left:50%;top:66%;width:420px;height:150px;transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse at center,rgba(10,10,10,.16) 0%,rgba(10,10,10,0) 66%);pointer-events:none}
+.disk{position:absolute;left:50%;top:45%;width:0;height:0;
+  transform:translate(-50%,-50%) rotateX(60deg) rotateZ(-26deg);transform-style:preserve-3d;
+  animation:float 7s var(--ease) infinite}
+.rotor{position:absolute;left:0;top:0;transform-style:preserve-3d;animation:rotor 30s linear infinite}
+.platter{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#FFFFFF 0%,#F2F4F8 38%,#DDE3EB 72%,#C6CFDB 100%);
+  border:1px solid rgba(10,10,10,.07);
+  box-shadow:inset 0 0 0 6px rgba(255,255,255,.55),0 12px 26px rgba(10,10,10,.08);
+  transform:translateZ(var(--z))}
+.platter.p1{--z:-84px;filter:brightness(.9)}
+.platter.p2{--z:-56px;filter:brightness(.94)}
+.platter.p3{--z:-28px;filter:brightness(.97)}
+.platter.p4{--z:0}
+.platter.top::before{content:"";position:absolute;inset:46px;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.9) 0 3px,rgba(198,207,219,.55) 3px 4px);
+  box-shadow:inset 0 0 0 1px rgba(10,10,10,.05)}
+.platter.top::after{content:"";position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#CBD5E1 70%,#98A5B5 100%);
+  box-shadow:0 6px 14px rgba(10,10,10,.18)}
+.platter.top i{position:absolute;left:50%;top:11%;width:9px;height:9px;border-radius:50%;
+  background:#F59E0B;box-shadow:0 0 0 4px rgba(245,158,11,.2)}
+
+.orb{position:absolute;right:9%;bottom:13%;width:92px;height:92px;z-index:3;animation:bob 3.4s var(--ease) infinite}
+.orb .ball{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#FFE3BE 0%,#FFB45C 38%,#EF8A1E 78%,#D2700E 100%);
+  box-shadow:0 20px 30px -12px rgba(210,112,14,.5),inset -8px -10px 18px rgba(150,60,0,.22)}
+.orb .eye{position:absolute;top:40%;width:10px;height:14px;border-radius:50%;background:#3B1E0A;animation:blink 5s infinite}
+.orb .eye.l{left:36%}
+.orb .eye.r{left:58%}
+.orb .eye::after{content:"";position:absolute;left:2px;top:2px;width:3px;height:3px;border-radius:50%;background:#fff}
+.orb .cheek{position:absolute;top:56%;width:11px;height:6px;border-radius:50%;background:rgba(239,68,68,.35)}
+.orb .cheek.l{left:24%} .orb .cheek.r{right:24%}
+.orb .broom{position:absolute;left:74px;top:44px;width:58px;height:6px;border-radius:3px;
+  background:linear-gradient(180deg,#C98E4B,#9A6426);transform-origin:left center;transform:rotate(-10deg);
+  animation:swing 1.8s var(--ease) infinite}
+.orb .broom::after{content:"";position:absolute;right:-20px;top:-8px;width:22px;height:22px;border-radius:3px 9px 9px 3px;
+  background:repeating-linear-gradient(90deg,#FFC475 0 4px,#E8912B 4px 8px)}
+.orb .dust{position:absolute;border-radius:50%;background:#F59E0B;opacity:0;animation:dust 2.4s linear infinite}
+.orb .dust.d1{right:-58px;top:24px;width:6px;height:6px}
+.orb .dust.d2{right:-72px;top:44px;width:4px;height:4px;animation-delay:.5s}
+.orb .dust.d3{right:-46px;top:52px;width:5px;height:5px;animation-delay:1s}
+
+.chip{position:absolute;left:5%;bottom:8%;z-index:4;width:min(310px,44%);padding:14px 16px 15px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border:1px solid rgba(10,10,10,.06);
+  border-radius:var(--r);box-shadow:var(--sh-2)}
+.chip-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.chip-label{font-size:var(--fs-sm);color:var(--muted);white-space:nowrap}
+.chip-free{display:grid;text-align:right}
+.chip-free b{grid-area:1/1;font-size:var(--fs-sm);font-weight:700;white-space:nowrap}
+.free-a{animation:freeA 8s linear infinite}
+.free-b{opacity:0;color:var(--ok-strong);animation:freeB 8s linear infinite}
+.bar{height:8px;border-radius:var(--r-pill);background:#E6E9EE;overflow:hidden;position:relative}
+.fill{position:absolute;inset:0;border-radius:inherit;background:var(--danger);transform-origin:left;
+  animation:fill 8s linear infinite}
+
+.badge{position:absolute;top:7%;right:5%;z-index:4;display:inline-flex;align-items:center;gap:8px;
+  padding:9px 16px;border-radius:var(--r-pill);background:rgba(255,255,255,.92);font-size:var(--fs-sm);
+  font-weight:600;white-space:nowrap;box-shadow:var(--sh-1)}
+.badge svg{width:15px;height:15px;flex-shrink:0}
+.badge-warn{color:var(--danger-strong);border:1px solid #FECACA;box-shadow:0 10px 28px rgba(220,38,38,.16);
+  animation:warnLoop 8s var(--ease) infinite}
+.badge-ok{color:var(--ok-strong);border:1px solid #BBF7D0;box-shadow:0 10px 28px rgba(22,163,74,.16);opacity:0;
+  animation:okLoop 8s var(--ease) infinite}
+
+@keyframes rotor{to{transform:rotateZ(360deg)}}
+@keyframes float{0%,100%{transform:translate(-50%,-50%) rotateX(60deg) rotateZ(-26deg) translateY(0)}
+  50%{transform:translate(-50%,-50%) rotateX(60deg) rotateZ(-26deg) translateY(-12px)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+@keyframes swing{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-28deg)}}
+@keyframes dust{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:.8}60%{opacity:.6;transform:translate(-26px,-10px) scale(1)}100%{opacity:0;transform:translate(-42px,-18px) scale(.7)}}
+@keyframes fill{0%,36%{transform:scaleX(.9);background-color:#EF4444}
+  48%{transform:scaleX(.68);background-color:#F59E0B}
+  62%,90%{transform:scaleX(.46);background-color:#22C55E}
+  100%{transform:scaleX(.9);background-color:#EF4444}}
+@keyframes freeA{0%,40%{opacity:1}50%,90%{opacity:0}97%,100%{opacity:1}}
+@keyframes freeB{0%,44%{opacity:0}54%,90%{opacity:1}97%,100%{opacity:0}}
+@keyframes warnLoop{0%,34%{opacity:1;transform:scale(1)}38%{opacity:1;transform:scale(1.04)}
+  43%,88%{opacity:0;transform:scale(.96)}94%,100%{opacity:1;transform:scale(1)}}
+@keyframes okLoop{0%,46%{opacity:0;transform:translateY(6px) scale(.96)}
+  54%,88%{opacity:1;transform:translateY(0) scale(1)}94%,100%{opacity:0}}
+
+/* ── 三色分级 ── */
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+.tier{background:var(--surface);border-radius:var(--r-lg);padding:26px 26px 28px}
+.tier-pill{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-xs);font-weight:600;
+  padding:4px 11px;border-radius:var(--r-pill);margin-bottom:16px}
+.tier-pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.tier-ok .tier-pill{background:var(--ok-soft);color:var(--ok-strong)}
+.tier-warn .tier-pill{background:var(--warn-soft);color:var(--warn-strong)}
+.tier-danger .tier-pill{background:var(--danger-soft);color:var(--danger-strong)}
+.tier h3{font-size:var(--fs-md);font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+.tier p{font-size:var(--fs-base);margin-bottom:16px}
 .tier-tags{display:flex;flex-wrap:wrap;gap:6px}
-.tier-tags span{font-size:var(--fs-xs);color:var(--sub);background:var(--surface-2);
-  border:1px solid var(--line);padding:3px 9px;border-radius:var(--r-pill)}
+.tier-tags span{font-size:var(--fs-xs);color:var(--sub);background:#fff;border:1px solid var(--line);
+  padding:3px 9px;border-radius:var(--r-pill)}
+
+/* ── 能力 bento ── */
+.bento{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:36px}
+.bento-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.card{background:var(--surface);border-radius:var(--r-lg);padding:28px}
+.card h3{font-size:var(--fs-md);font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+.card p{font-size:var(--fs-sm);color:var(--sub);max-width:44ch}
+.card .big{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:14px}
+.card .big small{font-size:var(--fs-base);font-weight:500;color:var(--muted);margin-left:6px;letter-spacing:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 4px}
+.chip-tag{font-size:var(--fs-xs);color:var(--ink);background:#fff;border:1px solid var(--line);
+  padding:5px 11px;border-radius:var(--r-pill)}
+
+.mock{background:#fff;border-radius:var(--r);box-shadow:var(--sh-1);padding:14px 14px 13px;margin-top:18px}
+.mock p{font-size:var(--fs-sm);color:var(--ink);font-weight:500;margin-bottom:12px}
+.mock-actions{display:flex;gap:8px;justify-content:flex-end}
+.mock-btn{font-size:var(--fs-xs);font-weight:600;padding:6px 13px;border-radius:var(--r-pill)}
+.mock-cancel{background:var(--surface-2);color:var(--sub)}
+.mock-ok{background:var(--ink);color:#fff}
+
+.icon{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#fff;
+  border:1px solid var(--line);margin-bottom:18px}
+.icon svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 /* ── 怎么用 ── */
-.how{max-width:64ch;margin-bottom:var(--sp-4)}
-.steps{border-top:1px solid var(--line)}
+.steps{border-top:1px solid var(--line);margin-top:36px}
 .step{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.55fr);grid-template-rows:auto 1fr;
   column-gap:var(--sp-4);padding:var(--sp-3) 0}
 .step + .step{border-top:1px solid var(--line)}
@@ -169,108 +224,82 @@ code{font-family:var(--mono);font-size:.92em}
 .step p{grid-column:1;grid-row:2;font-size:var(--fs-sm);margin-bottom:0}
 .step .code-block{grid-column:2;grid-row:1 / span 2;align-self:start}
 .code-block{font-family:var(--mono);font-size:var(--fs-sm);background:var(--code-bg);color:var(--code-fg);
-  padding:14px 16px;border-radius:var(--r);overflow-x:auto;line-height:1.6;
+  padding:16px 18px;border-radius:var(--r);overflow-x:auto;line-height:1.7;
   white-space:pre-wrap;word-break:break-word}
 .code-block .prompt{color:var(--code-accent)}
-.code-block .code-green{color:var(--code-green)}
-.code-block .code-amber{color:var(--code-amber)}
+.code-block .code-green{color:#6EE7B7}
+.code-block .code-amber{color:#FCD34D}
 .cmd{position:relative;padding-right:70px}
-.copy{position:absolute;top:8px;right:8px;font:inherit;font-size:var(--fs-xs);
-  background:rgba(255,255,255,.12);color:var(--on-dark-soft);border:1px solid rgba(255,255,255,.16);
+.copy{position:absolute;top:9px;right:9px;font:inherit;font-size:var(--fs-xs);
+  background:rgba(255,255,255,.1);color:#C9CFD8;border:1px solid rgba(255,255,255,.14);
   padding:4px 10px;border-radius:var(--r-sm);cursor:pointer;transition:background var(--dur) var(--ease)}
-.copy:hover{background:rgba(255,255,255,.22);color:var(--on-dark)}
+.copy:hover{background:rgba(255,255,255,.2);color:#fff}
 .copy:focus-visible{outline:2px solid var(--code-accent);outline-offset:2px}
-.support{margin-top:var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
+.support{margin-top:28px;font-size:var(--fs-sm);color:var(--muted)}
 .support b{color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{font-size:var(--fs-xs);color:var(--sub);background:var(--surface);
-  border:1px solid var(--line);padding:4px 10px;border-radius:var(--r-pill)}
-
-/* ── 安全 ── */
-.safe-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-3) var(--sp-4);
-  border-top:1px solid var(--line);padding-top:var(--sp-3);max-width:900px}
-.safe-item{display:flex;gap:var(--sp-1)}
-.safe-item svg{width:19px;height:19px;color:var(--accent);flex-shrink:0;margin-top:3px}
-.safe-item h3{font-size:var(--fs-base);font-weight:700;margin-bottom:3px}
-.safe-item p{font-size:var(--fs-sm)}
-
-/* ── 插画 ── */
-.illust-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)}
-.illust-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  padding:var(--sp-2);text-align:center}
-.illust-card img{height:132px;margin:0 auto var(--sp-1)}
-.illust-card b{display:block;font-size:var(--fs-base);font-weight:700;margin-bottom:2px}
-.illust-card span{font-size:var(--fs-sm);color:var(--muted)}
-
-/* ── Star 引导 ── */
-.star-cta{background:var(--ink);color:var(--on-dark);border-radius:var(--r-lg);
-  padding:var(--sp-4);display:grid;grid-template-columns:1.4fr .6fr;gap:var(--sp-4);
-  align-items:center}
-.star-cta h2{color:var(--on-dark);margin-bottom:var(--sp-1)}
-.star-cta p{color:var(--on-dark-soft);font-size:var(--fs-base);max-width:52ch}
-.star-cta p b{color:var(--on-dark)}
-.star-cta .btn-star{background:var(--on-dark);color:var(--ink);justify-content:center;font-weight:700}
-.star-cta .btn-star:hover{background:var(--accent-soft);transform:translateY(-2px)}
-.star-side{display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);color:var(--on-dark-sub)}
-.star-side b{display:block;color:var(--on-dark);font-size:var(--fs-base)}
-
-/* ── 资源互链 ── */
-.res{border-top:1px solid var(--line);padding-top:var(--sp-3)}
-.res h2{font-size:var(--fs-lg);font-weight:700;margin-bottom:var(--sp-1)}
-.res p{font-size:var(--fs-sm);margin-bottom:var(--sp-2)}
-.res-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
-  border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.res-list a{display:block;background:var(--surface);padding:14px 16px;text-decoration:none;
-  transition:background var(--dur) var(--ease)}
-.res-list a:hover{background:var(--accent-soft)}
-.res-list b{display:block;font-size:var(--fs-sm);font-weight:600;margin-bottom:2px}
-.res-list span{font-size:var(--fs-xs);color:var(--muted)}
+.support-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 
 /* ── 页脚 ── */
-footer{border-top:1px solid var(--line);margin-top:var(--sp-5);padding:var(--sp-3) 0}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);
-  flex-wrap:wrap;font-size:var(--fs-sm);color:var(--muted)}
-.foot-links{display:flex;gap:var(--sp-2);flex-wrap:wrap}
-.foot a{color:var(--sub);text-decoration:none}
-.foot a:hover{color:var(--accent-strong)}
-.foot img{width:18px;height:18px;border-radius:var(--r-sm);vertical-align:-3px;margin-right:5px}
+footer{border-top:1px solid var(--line);padding:40px 0 56px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.foot-brand{display:flex;align-items:center;gap:9px;font-size:var(--fs-sm);color:var(--muted)}
+.foot-brand img{width:22px;height:22px;border-radius:6px}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap;font-size:var(--fs-sm)}
+.foot-links a{color:var(--sub);text-decoration:none}
+.foot-links a:hover{color:var(--ink)}
+.others{display:flex;align-items:baseline;gap:10px 22px;flex-wrap:wrap;margin-top:26px;
+  padding-top:22px;border-top:1px solid var(--line);font-size:var(--fs-sm)}
+.others span{color:var(--muted)}
+.others a{color:var(--sub);text-decoration:none;font-family:var(--mono);font-size:var(--fs-xs);
+  background:var(--surface);padding:4px 10px;border-radius:var(--r-pill)}
+.others a:hover{color:var(--ink);background:var(--surface-2)}
+.copyright{margin-top:22px;font-size:var(--fs-xs);color:var(--muted)}
 
 /* ── 响应式 ── */
-@media(max-width:860px){
+@media(max-width:900px){
+  .bento{grid-template-columns:1fr}
+  .bento-4{grid-template-columns:repeat(2,1fr)}
+  .tier-grid{grid-template-columns:1fr}
   .step{grid-template-columns:1fr;grid-template-rows:auto;row-gap:var(--sp-1)}
   .step .code-block{grid-column:1;grid-row:auto}
-  .cmd{padding-right:16px;padding-top:44px}
-  .tier-grid{grid-template-columns:1fr}
-  .tier + .tier{border-left:none;border-top:1px solid var(--line);padding-left:0;padding-top:var(--sp-3)}
-  .safe-grid{grid-template-columns:1fr}
-  .illust-grid{grid-template-columns:1fr}
-  .res-list{grid-template-columns:1fr}
-  .star-cta{grid-template-columns:1fr}
+  .cmd{padding-right:18px;padding-top:44px}
+}
+@media(max-width:820px){
   .nav-links .hide-sm{display:none}
+}
+@media(max-width:720px){
+  section{padding:var(--sp-5) 0}
+  .hero{padding:var(--sp-5) 0 var(--sp-4)}
+  .nav-links{display:flex;margin-left:auto;gap:0}
+  .nav-links a:not(.nav-gh){display:none}
+  .orb{width:70px;height:70px;right:6%;bottom:15%}
+  .orb .broom{width:44px;left:56px;top:34px}
+  .orb .broom::after{width:16px;height:16px;right:-14px;top:-5px}
+  .orb .dust{display:none}
+  .chip{left:4%;bottom:6%;width:min(240px,58%);padding:12px 13px}
+  .badge{top:5%;right:4%;font-size:var(--fs-xs);padding:8px 12px}
+  .platter{width:220px;height:220px;left:-110px;top:-110px}
+  .platter.top::before{inset:34px}
+  .platter.top::after{width:36px;height:36px;margin:-18px}
+  .ground{width:300px;height:110px;top:68%}
+  .bento-4{grid-template-columns:1fr}
 }
 @media(max-width:480px){
   .wrap{padding:0 16px}
-  .bar{height:26px}
-  /* 窄屏容量条只留色块，文字交给下方图例 */
-  .seg{font-size:0}
-  .legend{gap:6px var(--sp-2);font-size:var(--fs-xs)}
-  .hero-actions{gap:8px}
-  .btn{padding:11px 16px;font-size:var(--fs-sm)}
-  .nav-links a{padding:6px 8px}
-  .tier{padding:var(--sp-3) 0}
-  .tier + .tier{border-top:1px solid var(--line)}
+  .bento-4{grid-template-columns:1fr}
+  .card{padding:22px}
+  .tier{padding:22px}
+  .art{height:330px;border-radius:var(--r-lg);margin-top:36px}
+  .hero-actions .btn{width:100%;justify-content:center}
 }
-@media(max-width:360px){
-  .logo{font-size:var(--fs-sm)}
-  .nav-links a.hide-sm{display:none}
-}
-
-/* ── 减少动效 ── */
 @media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
-    transition-duration:.01ms!important}
-  .seg::after{display:none}
+  .fill{transform:scaleX(.46);background:#22C55E}
+  .free-a{opacity:0}
+  .free-b{opacity:1}
+  .badge-warn{opacity:0}
+  .badge-ok{opacity:1;transform:none}
 }
 </style>
 </head>
@@ -279,86 +308,149 @@ footer{border-top:1px solid var(--line);margin-top:var(--sp-5);padding:var(--sp-
 <div class="nav-wrap">
   <div class="wrap">
     <nav class="nav" aria-label="主导航">
-      <a class="logo" href="#top">
-        <img src="assets/icon-app.svg" width="28" height="28" alt="">
-        ikev<b>·</b>cleaner
-      </a>
+      <a class="logo" href="#top"><img src="assets/icon-app.svg" alt="">ikev-cleaner</a>
       <div class="nav-links">
-        <a href="#tiers">分级</a>
+        <a href="#tiers">三种颜色</a>
+        <a href="#can">能做什么</a>
         <a href="#how">怎么用</a>
-        <a href="#safe">安全</a>
-        <a class="nav-cta" href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">Star</a>
+        <a class="hide-sm" href="#safe">安全</a>
+        <a class="nav-gh" href="https://github.com/ikevss/ikevss-c-cleaner" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
       </div>
     </nav>
   </div>
 </div>
 
 <!-- 首屏 -->
-<section class="hero" id="top">
+<header class="hero" id="top">
   <div class="wrap">
-    <h1>C 盘满了？<em>让 AI 帮你看一眼</em></h1>
-    <p class="hero-sub">几百 G 的硬盘只剩十几个 G，你不知道空间被谁吃了，也不敢乱删。装上这个技能，对 AI 说一句「帮我清理一下 C 盘」，它就扫一遍全盘，<b>告诉你什么能删、什么别碰。</b></p>
-
-    <div class="disk">
-      <div class="disk-head">
-        <span class="disk-label">系统盘 C:\</span>
-        <span class="disk-free"><b>12.4</b><small>GB 可用</small></span>
-      </div>
-      <div class="bar" role="img" aria-label="C 盘占用示意：可自动清理 26%，需人工判断 44%，建议卸载 30%">
-        <span class="seg seg-green">可清</span>
-        <span class="seg seg-amber">需判断</span>
-        <span class="seg seg-red">别碰</span>
-      </div>
-      <div class="legend">
-        <span><i class="g"></i>可放心清 <b>30 GB</b></span>
-        <span><i class="a"></i>需你想一想 <b>39 GB</b></span>
-        <span><i class="r"></i>建议卸载 <b>5 GB</b></span>
-      </div>
-    </div>
-
+    <h1>C 盘红了？<br>让 AI 帮你<span class="mark">清干净</span></h1>
+    <p class="hero-sub">给会用的 AI 助手装一个小技能，说一句「帮我清理一下 C 盘」。它扫完整块盘，再用三种颜色告诉你：哪些放心清、哪些要想一想、哪些别碰。</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="#how">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-        3 步装好
-      </a>
-      <a class="btn btn-secondary" href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        帮个忙点个 Star
+      <a class="btn btn-primary" href="#how">看看怎么用</a>
+      <a class="btn btn-secondary" href="https://github.com/ikevss/ikevss-c-cleaner" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        在 GitHub 看源码
       </a>
     </div>
-    <p class="hero-hint">装好后对 AI 说 <code>帮我清理一下 C 盘</code> 即可触发 · 全程只读扫描，删错了能从回收站找回来</p>
+    <p class="hero-hint">装好后 AI 里叫 <code>ikev-cleaner</code> · 支持 Claude Code、Cursor、Trae、豆包、千问 等</p>
+
+    <!-- 3D：磁盘 + 容量卡片 + 小橙 -->
+    <div class="art" aria-hidden="true">
+      <div class="scene">
+        <div class="ground"></div>
+        <div class="disk">
+          <div class="rotor">
+            <div class="platter p1"></div>
+            <div class="platter p2"></div>
+            <div class="platter p3"></div>
+            <div class="platter p4 top"><i></i></div>
+          </div>
+        </div>
+
+        <div class="orb">
+          <span class="ball"></span>
+          <span class="eye l"></span><span class="eye r"></span>
+          <span class="cheek l"></span><span class="cheek r"></span>
+          <span class="broom"></span>
+          <span class="dust d1"></span><span class="dust d2"></span><span class="dust d3"></span>
+        </div>
+
+        <div class="chip">
+          <div class="chip-row">
+            <span class="chip-label">系统盘 C:\</span>
+            <span class="chip-free"><b class="free-a">12.4 GB 可用</b><b class="free-b">42.8 GB 可用</b></span>
+          </div>
+          <div class="bar"><i class="fill"></i></div>
+        </div>
+
+        <div class="badge badge-warn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17.5v.01"/></svg>
+          C 盘空间不足
+        </div>
+        <div class="badge badge-ok">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>
+          清理完成 · 释放 30 GB
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 三种颜色 -->
+<section id="tiers">
+  <div class="wrap">
+    <h2>三种颜色，一眼看懂</h2>
+    <p>扫描完成后，每一项都按风险分成三色——绿的放心点，黄的说明白再决定，红的根本不给删除按钮。</p>
+    <div class="tier-grid">
+      <div class="tier tier-ok">
+        <span class="tier-pill"><i></i>可以放心清</span>
+        <h3>清完不影响任何功能</h3>
+        <p>缓存、更新残留、临时文件、开发工具留下的下载包。删了随时能从回收站找回来。</p>
+        <div class="tier-tags"><span>浏览器缓存</span><span>更新残留</span><span>临时文件</span><span>开发缓存</span></div>
+      </div>
+      <div class="tier tier-warn">
+        <span class="tier-pill"><i></i>需要你想一想</span>
+        <h3>看着眼熟，但可能有用的</h3>
+        <p>可能装着你的聊天记录、文档、设计文件。每一项都写明它是什么、为什么算缓存、怎么清最安全。</p>
+        <div class="tier-tags"><span>微信 / 钉钉</span><span>下载文件夹</span><span>WPS 模板</span></div>
+      </div>
+      <div class="tier tier-danger">
+        <span class="tier-pill"><i></i>最好别动手</span>
+        <h3>大应用和系统组件</h3>
+        <p>这些没法安全地直接删，只给「在资源管理器打开」，让你走正规卸载，不动系统一根汗毛。</p>
+        <div class="tier-tags"><span>系统组件</span><span>大应用</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- 三灯分级 -->
-<section id="tiers">
+<!-- 能做什么 -->
+<section id="can">
   <div class="wrap">
-    <h2>不是所有东西都能删，我们替你分好</h2>
-    <p class="tiers-head">扫描完成后，每一项空间占用都会落进三种颜色之一。绿色的你点一下就能清，黄色的我们告诉你里面是什么，红的根本不给删除按钮。</p>
-    <div class="tier-grid">
-      <div class="tier tier-green">
-        <h3>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-          可以放心清
-        </h3>
-        <p>纯缓存、临时文件、更新残留。删了不影响任何功能，还能随时从回收站找回。</p>
-        <div class="tier-tags"><span>浏览器缓存</span><span>更新残留</span><span>临时文件</span><span>pip / npm</span></div>
+    <h2>该省的省，该留的留</h2>
+    <p>不只是告诉你哪里占地方，还替你判断能不能删、删了怎么找回。</p>
+    <div class="bento">
+      <div class="card">
+        <div class="big">16<small>种开发缓存，普通清理工具扫不到</small></div>
+        <p>Ollama 模型、Docker 镜像、WSL 虚拟磁盘、conda、npm、pip、Playwright……按大小排好队给你看。</p>
+        <div class="chips">
+          <span class="chip-tag">Ollama</span><span class="chip-tag">Docker</span><span class="chip-tag">WSL</span>
+          <span class="chip-tag">conda</span><span class="chip-tag">npm</span><span class="chip-tag">pip</span>
+          <span class="chip-tag">Playwright</span><span class="chip-tag">浏览器内核</span>
+        </div>
       </div>
-      <div class="tier tier-amber">
-        <h3>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-          需要你想一想
-        </h3>
-        <p>可能装着你的聊天记录、文档、设计文件。我们说明白里面是什么、怎么清最安全。</p>
-        <div class="tier-tags"><span>微信 / 钉钉</span><span>下载文件夹</span><span>WPS 模板</span></div>
+      <div class="card">
+        <h3>先问你，再动手</h3>
+        <p>AI 分好级后会停下来等你确认。你不点头，它绝不自己删。</p>
+        <div class="mock" aria-hidden="true">
+          <p>要清理 3 项，释放 4.2 GB？</p>
+          <div class="mock-actions"><span class="mock-btn mock-cancel">取消</span><span class="mock-btn mock-ok">移入回收站</span></div>
+        </div>
       </div>
-      <div class="tier tier-red">
-        <h3>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
-          最好别手碰
-        </h3>
-        <p>大应用和系统组件不能直接删文件，得走正规卸载。我们给你具体步骤。</p>
-        <div class="tier-tags"><span>不用的大型软件</span><span>系统组件</span></div>
+    </div>
+    <div class="bento-4" id="safe">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>只读扫描</h3>
+        <p>分析阶段不改一个字节、不删任何文件，只是安静地看一遍你的磁盘。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/><path d="M10 11v6M14 11v6"/></svg></div>
+        <h3>删了能找回</h3>
+        <p>默认移进回收站而不是永久删除，后悔了随时能拖回来。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+        <h3>只在本机跑</h3>
+        <p>删除服务只绑定本机地址，每层请求都过校验，外部网络碰不到你的文件。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg></div>
+        <h3>占用也能处理</h3>
+        <p>文件正被占用删不掉？自动登记为「下次开机删除」，不用你手动折腾。</p>
       </div>
     </div>
   </div>
@@ -367,8 +459,8 @@ footer{border-top:1px solid var(--line);margin-top:var(--sp-5);padding:var(--sp-
 <!-- 怎么用 -->
 <section id="how">
   <div class="wrap">
-    <h2>装上，然后说一句话</h2>
-    <p class="how">前提：你电脑上已经有 AI 助手。下面三步，两分钟搞定。</p>
+    <h2>三步，两分钟</h2>
+    <p>前提：你电脑上已经有 AI 助手。下面三步走完，就能开始清。</p>
     <div class="steps">
       <div class="step">
         <h3>第一步 · 装</h3>
@@ -388,107 +480,12 @@ footer{border-top:1px solid var(--line);margin-top:var(--sp-5);padding:var(--sp-
     </div>
     <div class="support">
       <b>支持这些 AI 助手</b>（凡支持 Agent Skills 标准的都行）
-      <div class="chips">
-        <span class="chip">Claude Code</span><span class="chip">Cursor</span><span class="chip">Trae</span>
-        <span class="chip">WorkBuddy</span><span class="chip">豆包</span><span class="chip">千问</span>
-        <span class="chip">Qoder</span><span class="chip">OpenCode</span><span class="chip">Codex</span>
-        <span class="chip">Windsurf</span><span class="chip">+ 更多</span>
+      <div class="support-chips">
+        <span class="chip-tag">Claude Code</span><span class="chip-tag">Cursor</span><span class="chip-tag">Trae</span>
+        <span class="chip-tag">WorkBuddy</span><span class="chip-tag">豆包</span><span class="chip-tag">千问</span>
+        <span class="chip-tag">Qoder</span><span class="chip-tag">OpenCode</span><span class="chip-tag">Codex</span>
+        <span class="chip-tag">Windsurf</span><span class="chip-tag">+ 更多</span>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- 安全 -->
-<section id="safe">
-  <div class="wrap">
-    <h2>我们比你更怕你删错东西</h2>
-    <div class="safe-grid">
-      <div class="safe-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div>
-          <h3>扫描全程只读</h3>
-          <p>分析阶段不写、不改、不删任何文件，只是安静地看一遍你的磁盘。</p>
-        </div>
-      </div>
-      <div class="safe-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
-        <div>
-          <h3>删除先进回收站</h3>
-          <p>默认「移到回收站」而非永久删除，给你留足后悔的余地。</p>
-        </div>
-      </div>
-      <div class="safe-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
-        <div>
-          <h3>动手前必须确认</h3>
-          <p>AI 分级完成后会停下来问你「确认吗」，你不点头，它绝不擅自删除。</p>
-        </div>
-      </div>
-      <div class="safe-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-        <div>
-          <h3>七层安全校验</h3>
-          <p>删除服务只在本机运行，每层请求都经过校验，外部网络碰不到你的文件。</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 插画 -->
-<section>
-  <div class="wrap">
-    <h2>清理也可以挺治愈</h2>
-    <div class="illust-grid">
-      <div class="illust-card">
-        <img src="assets/illustration-1-disk-sweep.svg" alt="小橙拿扫帚打扫硬盘，扫出星星">
-        <b>扫走灰尘</b><span>红色的 C 盘，扫着扫着就绿了</span>
-      </div>
-      <div class="illust-card">
-        <img src="assets/illustration-2-happy-user.svg" alt="用户对着屏幕比大拇指">
-        <b>清完那一刻</b><span>网页关掉 20GB 的临时文件，真痛快</span>
-      </div>
-      <div class="illust-card">
-        <img src="assets/illustration-3-safe-bin.svg" alt="一个安全的垃圾桶，绿色圆圈在上方">
-        <b>删了不后悔</b><span>都进回收站，随时能找回来</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Star 引导 -->
-<section>
-  <div class="wrap">
-    <div class="star-cta">
-      <div>
-        <h2>如果它帮你省下了一次「磁盘满了」的崩溃时刻</h2>
-        <p>点一下 <b>Star</b> —— 这不只是个数字。它会让我知道这个工具真的帮到人了，也就更有动力继续维护、继续加新功能（比如手机照片清理、D 盘体检、开机自启清理）。遇到问题或想要新功能，提 <b>Issue</b> 就行，不用客气。</p>
-      </div>
-      <div class="star-side">
-        <a class="btn btn-star" href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-          点个 Star 支持我
-        </a>
-        <div><b>Star</b>让更多人看到它</div>
-        <div><b>Fork</b>拿去改成自己的版本</div>
-        <div><b>Issue</b>提需求和新功能</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 资源互链 -->
-<section class="res">
-  <div class="wrap">
-    <h2>我的其他项目</h2>
-    <p>都是给日常办公和 AI 使用做的工具，互相之间也能跳转。</p>
-    <div class="res-list">
-      <a href="https://ikevss.github.io/"><b>ikevss 主页</b><span>所有官网的索引页</span></a>
-      <a href="https://ikevss.github.io/design-skillhub/"><b>Design SkillHub</b><span>说中文，让 AI 做设计</span></a>
-      <a href="https://ikevss.github.io/ai-agent-assets/"><b>AI Agent 部署手册</b><span>智能体环境一次部署到位</span></a>
-      <a href="https://ikevss.github.io/ai-pm-handbook/"><b>产品经理 AI Coding 手册</b><span>从传统 PM 到 AI 原生 PM</span></a>
-      <a href="https://ikevss.github.io/ikevss-tencentmeeting/"><b>腾讯会议 · 邀约洞察</b><span>从建会到复盘，一个对话框走完</span></a>
-      <a href="https://ikevss.github.io/zh-friendly/"><b>Agent 技能中文化</b><span>英文技能名，一眼看懂</span></a>
     </div>
   </div>
 </section>
@@ -496,14 +493,20 @@ footer{border-top:1px solid var(--line);margin-top:var(--sp-5);padding:var(--sp-
 <footer>
   <div class="wrap">
     <div class="foot">
-      <div><img src="assets/icon-app.svg" alt=""> ikev-cleaner · C盘清理助手 · MIT 开源</div>
+      <div class="foot-brand"><img src="assets/icon-app.svg" alt=""><span>ikev-cleaner · C 盘清理助手 · MIT 开源</span></div>
       <div class="foot-links">
-        <a href="https://github.com/ikevss/ikevss-c-cleaner/stargazers" rel="noopener">Star</a>
-        <a href="https://github.com/ikevss/ikevss-c-cleaner" rel="noopener">GitHub</a>
-        <a href="https://github.com/ikevss/ikevss-c-cleaner/issues" rel="noopener">反馈问题</a>
+        <a href="https://github.com/ikevss/ikevss-c-cleaner" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/ikevss/ikevss-c-cleaner/issues" target="_blank" rel="noopener">反馈问题</a>
         <a href="mailto:ihuass@agent.qq.com">联系</a>
       </div>
     </div>
+    <div class="others">
+      <span>其他项目</span>
+      <a href="https://github.com/ikevss/ikevss-tencentmeeting" target="_blank" rel="noopener">ikevss-tencentmeeting</a>
+      <a href="https://github.com/ikevss/dsh-tencent-meeting" target="_blank" rel="noopener">dsh-tencent-meeting</a>
+      <a href="https://github.com/ikevss/dsh-ima" target="_blank" rel="noopener">dsh-ima</a>
+    </div>
+    <p class="copyright">Windows 10 / 11 · 纯标准库实现，零第三方依赖</p>
   </div>
 </footer>
 

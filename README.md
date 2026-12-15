@@ -5,17 +5,16 @@
 </p>
 
 <p align="center">
-  <a href="#怎么用"><b>🚀 怎么用</b></a> ·
-  <a href="#它能帮我做什么"><b>💡 能帮我做什么</b></a> ·
-  <a href="#安全吗"><b>🔒 安全吗</b></a> ·
-  <a href="https://ikevss.github.io/ikevss-c-cleaner/"><b>🌐 官网</b></a>
+  <a href="#怎么用"><b>怎么用</b></a> ·
+  <a href="#它能帮我做什么"><b>能帮我做什么</b></a> ·
+  <a href="#安全吗"><b>安全吗</b></a> ·
+  <a href="https://github.com/ikevss/ikevss-c-cleaner"><b>GitHub</b></a> ·
+  <a href="https://ikevss.github.io/ikevss-c-cleaner/"><b>官网</b></a>
 </p>
 
 <p align="center">
   <a href="https://www.skills.sh/ikevss/ikevss-c-cleaner/ikev-cleaner"><img src="https://www.skills.sh/b/ikevss/ikevss-c-cleaner/ikev-cleaner" alt="skills.sh"></a>
-  <a href="https://github.com/ikevss/ikevss-c-cleaner/stargazers"><img src="https://img.shields.io/github/stars/ikevss/ikevss-c-cleaner?style=social" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/平台-Windows_10%2F11-blue?style=flat" alt="Windows">
-  <img src="https://img.shields.io/badge/难度-小白友好-brightgreen?style=flat" alt="小白友好">
   <img src="https://img.shields.io/badge/依赖-零_纯标准库-green?style=flat" alt="零依赖">
   <img src="https://img.shields.io/badge/协议-MIT-lightgrey?style=flat" alt="MIT">
 </p>
@@ -119,6 +118,14 @@ git clone https://github.com/ikevss/ikevss-c-cleaner.git %USERPROFILE%\.claude\s
 
 ---
 
+## 在 GitHub 上
+
+源码、更新日志、Issue 都在这里：[ikevss/ikevss-c-cleaner](https://github.com/ikevss/ikevss-c-cleaner)
+
+遇到问题或者想要新功能，提 [Issue](https://github.com/ikevss/ikevss-c-cleaner/issues) 就行，不用客气。
+
+---
+
 ## 给开发者看
 
 - 纯 Python 3.10+ **标准库**，零第三方依赖，不需要 `pip install` 任何东西
@@ -126,22 +133,6 @@ git clone https://github.com/ikevss/ikevss-c-cleaner.git %USERPROFILE%\.claude\s
 - 扫描 12 组目标，开发缓存 16 种
 - 详细的分级规则见 [SKILL.md](SKILL.md)，Windows 目录布局见 [references/windows.md](references/windows.md)
 - 更新日志见 [CHANGELOG.md](CHANGELOG.md)
-
----
-
-## ⭐ 帮个忙
-
-如果它帮你省下了一次「磁盘满了」的崩溃时刻，**点一下 Star** ⭐
-
-这不只是个数字——它会让我知道这个工具真的帮到人了，也就更有动力继续维护、继续加新功能（比如手机照片清理、D 盘体检、开机自启清理）。
-
-<a href="https://github.com/ikevss/ikevss-c-cleaner/stargazers">
-  <img src="https://img.shields.io/github/stars/ikevss/ikevss-c-cleaner?style=for-the-badge&label=⭐%20点个Star支持我" alt="Star">
-</a>
-
-**遇到问题或者想要新功能？** 提 [Issue](https://github.com/ikevss/ikevss-c-cleaner/issues) 就行，不用客气。
-
----
 
 ## 目录结构
 
@@ -162,6 +153,7 @@ ikev-cleaner/
 │   ├── index.html                # 官网首页
 │   ├── 推广渠道清单.md             # 推广与收录渠道
 │   ├── 设计方案-v2.md              # 官网改版设计方案
+│   ├── 设计方案-v3.md              # 官网第三版（清爽风格 + 3D 动画）
 │   └── assets/                   # 官网素材
 └── references/
     ├── index.md                  # 参考文档导航
