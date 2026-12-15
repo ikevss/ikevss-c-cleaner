@@ -749,7 +749,21 @@ function copyBtn(text) {
   return '<button class="cmd-copy" data-cmd="'+encodePaths([text])+'">复制</button>';
 }
 
-// ── 单项删除（保持原有逻辑） ──
+// ── 单项删除 ──
+// 后端现在逐条返回结果（results[]），不再整批回滚，
+// 失败原因也是中文人话，这里直接展示。
+
+function friendlyError(res) {
+  if (!res) return '失败';
+  if (res.error) return res.error;
+  // 兼容旧版后端（整批 403）
+  var r = res.results || [];
+  if (r.length) {
+    var fails = r.filter(function(x){return x.status !== 'ok';});
+    if (fails.length) return fails[0].error || '失败';
+  }
+  return '失败';
+}
 
 function doDelete(btn, mode) {
   if (!DELETE) return;
@@ -766,8 +780,16 @@ function doDelete(btn, mode) {
       if(res.ok){ status.textContent='OK'; status.className='status-ok del-status';
         wrap.querySelectorAll('button').forEach(function(b){b.remove();});
         var card = wrap.closest('.item-card'); if(card) card.classList.add('cleaned');
-      } else { status.textContent='✗ '+(res.error||'失败'); status.className='status-err del-status'; }
-    }).catch(function(e){ status.textContent='✗ '+e; status.className='status-err del-status'; });
+      } else {
+        var msg = friendlyError(res);
+        // 白名单/令牌问题：提示刷新页面
+        if (/白名单|令牌|token/i.test(msg)) {
+          msg += '（请刷新页面后重试）';
+        }
+        status.textContent='✗ '+msg; status.className='status-err del-status';
+        status.title = msg;
+      }
+    }).catch(function(e){ status.textContent='✗ 网络错误：'+e; status.className='status-err del-status'; });
 }
 
 function doOpen(path) {
@@ -808,14 +830,17 @@ function openBatchModal() {
     '<label for="batch-select-all">全选 / 取消全选</label></div>';
 
   items.forEach(function(it, i) {
-    bodyHtml += '<div class="clean-item" id="batch-item-' + i + '">' +
+    // FIX: 用 it.idx（DATA.green 下标）做元素 id，而不是可清理项序号 i。
+    // 两者在部分 green 项没有 trash_paths 时会错位，
+    // 导致执行时 getElementById 找不到状态元素 → 点了没有任何反馈。
+    bodyHtml += '<div class="clean-item" id="batch-item-' + it.idx + '">' +
       '<input type="checkbox" class="batch-checkbox" data-batch-idx="' + i + '" checked>' +
       '<div class="clean-item-info">' +
         '<div class="clean-item-name">' + esc(it.name) + '</div>' +
         '<div class="clean-item-path">' + esc(it.trash_paths.join(' · ')) + '</div>' +
       '</div>' +
       '<span class="clean-item-size">' + esc(it.size) + '</span>' +
-      '<span class="clean-item-status" id="batch-status-' + i + '"></span>' +
+      '<span class="clean-item-status" id="batch-status-' + it.idx + '"></span>' +
     '</div>';
   });
 
@@ -869,6 +894,7 @@ async function executeBatchClean(mode) {
   var failItems = [];
   var abortFlag = false;
   var totalFreedKB = 0;
+  lastFailedItems = [];
 
   document.getElementById('batch-btn-trash').disabled = true;
   document.getElementById('batch-btn-rm').disabled = true;
@@ -909,20 +935,27 @@ async function executeBatchClean(mode) {
       });
       var data = await res.json();
 
-      if (data.ok) {
+      // 后端逐条返回 results[]：一个条目失败不影响同批其他条目
+      var entry = (data.results || []).filter(function(x){ return x.path === it.trash_paths[0]; })[0];
+      var itemOk = data.ok && (!entry || entry.status === 'ok');
+
+      if (itemOk) {
         okCount++;
         totalFreedKB += parseGB(it.size) * 1024 * 1024;
         if (statusEl) { statusEl.textContent = '✓'; statusEl.className = 'clean-item-status ok'; }
         if (cardEl) { cardEl.classList.remove('batch-cleaning'); cardEl.classList.add('batch-ok', 'cleaned'); }
       } else {
         failCount++;
-        failItems.push(it.name + ': ' + (data.error || '未知错误'));
-        if (statusEl) { statusEl.textContent = '✗'; statusEl.className = 'clean-item-status fail'; }
+        var why = (entry && entry.error) ? entry.error : friendlyError(data);
+        failItems.push({name: it.name, why: why, paths: it.trash_paths, idx: it.idx});
+        lastFailedItems.push({name: it.name, why: why, paths: it.trash_paths, idx: it.idx});
+        if (statusEl) { statusEl.textContent = '✗'; statusEl.className = 'clean-item-status fail'; statusEl.title = why; }
         if (cardEl) { cardEl.classList.remove('batch-cleaning'); cardEl.classList.add('batch-fail'); }
       }
     } catch (e) {
       failCount++;
-      failItems.push(it.name + ': ' + e);
+      failItems.push({name: it.name, why: '网络错误：' + e, paths: it.trash_paths, idx: it.idx});
+      lastFailedItems.push({name: it.name, why: '网络错误：' + e, paths: it.trash_paths, idx: it.idx});
       if (statusEl) { statusEl.textContent = '✗'; statusEl.className = 'clean-item-status fail'; }
       if (cardEl) { cardEl.classList.remove('batch-cleaning'); cardEl.classList.add('batch-fail'); }
     }
@@ -937,12 +970,13 @@ async function executeBatchClean(mode) {
     progressDetail.textContent = verb + '完成！';
   } else if (okCount > 0) {
     summaryEl.innerHTML = '<div class="result-summary partial">&#9888; 部分完成：成功 ' + okCount + ' 项（' + freedText + '），失败 ' + failCount + ' 项' +
-      '<br><strong>失败原因：</strong><br>' + failItems.join('<br>') +
+      '<br><strong>失败原因：</strong><br>' + failItems.map(function(f){ return esc(f.name) + '：' + esc(f.why); }).join('<br>') +
       '<br><button class="btn btn-sm" style="margin-top:8px" onclick="retryBatchClean(\'' + mode + '\')">重试 ' + failCount + ' 项</button></div>';
     progressDetail.textContent = '部分完成';
   } else {
     summaryEl.innerHTML = '<div class="result-summary failed">&#10007; 全部失败' +
-      '<br><strong>失败原因：</strong><br>' + failItems.join('<br>') + '</div>';
+      '<br><strong>失败原因：</strong><br>' + failItems.map(function(f){ return esc(f.name) + '：' + esc(f.why); }).join('<br>') +
+      '<br><button class="btn btn-sm" style="margin-top:8px" onclick="retryBatchClean(\'' + mode + '\')">重试全部 ' + failCount + ' 项</button></div>';
     progressDetail.textContent = verb + '失败';
   }
 
@@ -953,13 +987,22 @@ async function executeBatchClean(mode) {
   document.getElementById('batch-btn-cancel').onclick = closeBatchModal;
 }
 
+// 记录本次失败的条目，供重试使用
+var lastFailedItems = [];
+
 function retryBatchClean(mode) {
-  var failEls = document.querySelectorAll('.clean-item-status.fail');
-  if (!failEls.length) { alert('没有需要重试的项'); return; }
-  failEls.forEach(function(el) { el.textContent = ''; el.className = 'clean-item-status'; });
+  if (!lastFailedItems.length) { alert('没有需要重试的项'); return; }
+  // 重置失败项的状态标记
+  lastFailedItems.forEach(function(f) {
+    var el = document.getElementById('batch-status-' + f.idx);
+    if (el) { el.textContent = ''; el.className = 'clean-item-status'; el.title = ''; }
+    var card = document.getElementById('green-' + f.idx);
+    if (card) card.classList.remove('batch-fail');
+  });
+  // 只勾选失败项
   document.querySelectorAll('.batch-checkbox').forEach(function(cb) { cb.checked = false; });
-  document.querySelectorAll('.clean-item-status:not(.ok)').forEach(function(st) {
-    var row = st.closest('.clean-item');
+  lastFailedItems.forEach(function(f) {
+    var row = document.getElementById('batch-item-' + f.idx);
     if (row) { var cb = row.querySelector('.batch-checkbox'); if (cb) cb.checked = true; }
   });
   document.getElementById('batch-result-summary').innerHTML = '';

@@ -32,9 +32,11 @@ TOKEN = secrets.token_urlsafe(24)
 STARTED_AT = time.time()
 
 # Allow-lists built at startup from analysis JSON
-RM_ALLOW: set = set()
-TRASH_ALLOW: set = set()
-OPEN_ALLOW: set = set()
+# 存「比较键 -> 原始路径」，匹配时用不区分大小写的比较键，
+# 命中后取回原始路径执行操作（保留盘符/路径真实写法）。
+RM_ALLOW: dict = {}
+TRASH_ALLOW: dict = {}
+OPEN_ALLOW: dict = {}
 
 # CHANGED: extended allowed root directories for system-level paths
 # that are legitimate scan targets but outside HOME
@@ -63,16 +65,52 @@ def _ensure_line_buffered():
 
 # ── helpers ──────────────────────────────────────────────────────────────
 
+def _norm(p: str) -> str:
+    """规范化路径用于比较：展开 ~、消解 ..、统一分隔符、去尾反斜杠。
+
+    不做 realpath —— realpath 在路径不存在时不会归一大小写，会导致
+    白名单匹配失败（Windows 路径本身不区分大小写）。
+    """
+    if not p:
+        return ""
+    s = os.path.expanduser(str(p)).strip()
+    if not s:
+        return ""
+    s = os.path.normpath(s)
+    # normpath 会去掉尾反斜杠，但根目录 "C:\" 要保留
+    if len(s) == 3 and s[1] == ":" and s[2] == "\\":
+        return s
+    return s.rstrip("\\") or s
+
+
+def _key(p: str) -> str:
+    """白名单比较键。Windows 下 normcase 会小写并统一斜杠，
+    因此 'C:\\Users\\X' 与 'c:\\users\\x' 视为同一路径。"""
+    return os.path.normcase(_norm(p))
+
+
 def expand(p: str) -> str:
-    """Resolve path to canonical absolute form."""
+    """Resolve path to canonical absolute form (解引用联接/符号链接，用于越界校验)。"""
     return os.path.realpath(os.path.expanduser(p))
 
 
 def is_under_any(path: str, roots: list) -> bool:
-    """Check if `path` is equal to or under any of the `roots`."""
+    """Check if `path` is equal to or under any of the `roots`.
+
+    判两次：
+    1) 规范化路径 —— 拦 `..\\` 之类的字面越界；
+    2) realpath 解析后的路径 —— 拦联接/符号链接指向别处。
+    两次都不区分大小写（Windows 语义）。
+    """
+    pk = _key(path)
     for base in roots:
-        base_r = expand(base)
-        if path == base_r or (path + os.sep).startswith(base_r + os.sep):
+        bk = _key(base)
+        if pk == bk or pk.startswith(bk.rstrip("\\") + "\\"):
+            return True
+    rp = _key(expand(path))
+    for base in roots:
+        rb = _key(expand(base))
+        if rp == rb or rp.startswith(rb.rstrip("\\") + "\\"):
             return True
     return False
 
@@ -121,23 +159,120 @@ def move_to_trash(path: str):
     op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
     rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     if rc != 0:
-        # Codes 120 (access denied / invalid function) and 124 (invalid level)
-        # commonly occur for system-protected directories (e.g. C:\Windows\...
-        # or C:\ProgramData\...) or paths with in-use files. These cannot be
-        # moved to the recycle bin under normal user rights. Fall back to
-        # hard_delete so the cleanup still succeeds.
-        if rc in (120, 124):
-            hard_delete(path)
-            return
-        raise OSError(f"SHFileOperation failed (code {rc})")
+        raise TrashError(rc, path)
+
+
+# SHFileOperationW 返回码 → 人话
+SHFILEOP_ERRORS = {
+    0: "未知错误",
+    2: "找不到该路径",
+    3: "路径不完整",
+    4: "无法打开该路径",
+    5: "访问被拒绝（权限不足）",
+    8: "内存不足",
+    15: "不是有效的驱动器",
+    19: "介质写保护",
+    21: "磁盘已满",
+    32: "文件正在被其他程序使用，关掉占用它的程序后重试",
+    33: "同一文件被多个程序同时使用",
+    120: "系统保护目录，无法移到回收站",
+    124: "目录层级过深或系统限制，无法移到回收站",
+    255: "其他系统错误",
+}
+
+
+class TrashError(Exception):
+    """回收站操作失败。code 为 SHFileOperationW 返回码。"""
+
+    def __init__(self, code: int, path: str = ""):
+        self.code = code
+        self.path = path
+        msg = SHFILEOP_ERRORS.get(code, f"系统错误（代码 {code}）")
+        super().__init__(msg)
+
+    @property
+    def reason(self) -> str:
+        return SHFILEOP_ERRORS.get(self.code, f"系统错误（代码 {self.code}）")
 
 
 def hard_delete(path: str):
     """Permanently delete file or directory tree."""
-    if os.path.isdir(path) and not os.path.islink(path):
-        shutil.rmtree(path)
-    else:
-        os.remove(path)
+    try:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
+    except PermissionError as e:
+        raise DeleteError(
+            "文件正在被其他程序使用，关掉占用它的程序后重试", code="in-use"
+        ) from e
+
+
+def schedule_delete_on_reboot(path: str) -> bool:
+    """把路径登记为「下次开机删除」（Windows 官方机制）。
+
+    原理：用 MoveFileExW 带 MOVEFILE_DELAY_UNTIL_REBOOT 标志，
+    系统会在下次启动时、用户登录前删掉它。占用中的文件也能删掉，
+    因为那时没有进程持有句柄。
+
+    Returns: True 表示登记成功。
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    MOVEFILE_DELAY_UNTIL_REBOOT = 0x4
+    lp = path if path.startswith("\\\\?\\") else "\\\\?\\" + os.path.abspath(path)
+    ok = ctypes.windll.kernel32.MoveFileExW(
+        ctypes.c_wchar_p(lp), None, MOVEFILE_DELAY_UNTIL_REBOOT)
+    return bool(ok)
+
+
+class DeleteError(Exception):
+    """删除失败，reason 是给用户看的中文原因，code 供前端分类。"""
+
+    def __init__(self, reason: str, code: str = "failed"):
+        self.reason = reason
+        self.code = code
+        super().__init__(reason)
+
+
+def _do_trash(path: str):
+    """移到回收站（可撤销）。
+
+    失败策略：
+    - 占用中（32/33）→ 登记为「下次开机删除」，不永久删除；
+    - 系统保护目录（120/124）→ 交给调用方决定，不自动永久删除。
+    """
+    try:
+        move_to_trash(path)
+        return
+    except TrashError as e:
+        if e.code in (32, 33):
+            # 文件被占用：Windows 官方做法是登记为下次开机删除
+            if schedule_delete_on_reboot(path):
+                raise DeleteError(
+                    "文件正被其他程序使用，已登记为「下次开机自动删除」",
+                    code="deferred")
+            raise DeleteError(e.reason, code="in-use")
+        if e.code in (120, 124):
+            # 原实现在这里会静默降级为永久删除 —— 已移除。
+            # 系统保护目录不该被本工具永久删除，交给用户手动处理。
+            raise DeleteError(
+                f"{e.reason}。请改用「在资源管理器打开」手动处理",
+                code="protected")
+        raise DeleteError(e.reason, code="trash-failed")
+
+
+def _do_rm(path: str):
+    """永久删除（用户显式选择 rm 模式）。"""
+    try:
+        hard_delete(path)
+    except DeleteError:
+        raise
+    except OSError as e:
+        raise DeleteError(
+            f"永久删除失败：{e.strerror or e}。若文件正被使用，可改用「移到回收站」",
+            code="rm-failed") from e
 
 
 def open_in_file_manager(path: str):
@@ -152,7 +287,8 @@ def open_in_file_manager(path: str):
 def load(src: str):
     """Load analysis JSON and template, build three-tier allow-lists.
 
-    Returns: (data_dict, template_html, rm_set, trash_set, open_set)
+    Returns: (data_dict, template_html, rm_map, trash_map, open_map)
+    白名单存的是 {比较键: 原始路径}，比较键不区分大小写。
     """
     with open(src, encoding="utf-8") as f:
         data = json.load(f)
@@ -163,28 +299,31 @@ def load(src: str):
     if "amber" in data and "yellow" not in data:
         data["yellow"] = data.pop("amber")
 
-    rm = set()
-    trash = set()
-    open_ = set()
+    rm = {}
+    trash = {}
+    open_ = {}
+
+    def _add(store: dict, raw: str):
+        k = _key(raw)
+        if k:
+            store.setdefault(k, raw)
 
     for item in data.get("green", []):
         for p in item.get("trash_paths", []):
-            rp = expand(p)
-            rm.add(rp)
-            trash.add(rp)
-            open_.add(rp)
+            _add(rm, p)
+            _add(trash, p)
+            _add(open_, p)
 
     for item in data.get("yellow", []):
         for p in item.get("trash_paths", []):
-            rp = expand(p)
-            trash.add(rp)
-            open_.add(rp)
+            _add(trash, p)
+            _add(open_, p)
         if "path" in item:
-            open_.add(expand(item["path"]))
+            _add(open_, item["path"])
 
     for item in data.get("red", []):
         for p in item.get("app_paths", []):
-            open_.add(expand(p))
+            _add(open_, p)
 
     return data, tpl, rm, trash, open_
 
@@ -264,43 +403,62 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"ok": False, "error": "unknown mode"}))
             return
 
-        done = []
+        # 逐条处理：任何一条失败都不影响其他条目（修复「整批回滚」）
+        results = []
+        ok_count = 0
         for p in req.get("paths") or []:
-            rp = expand(p)
-
-            # L6: allowlist check
-            if rp not in allow:
-                self._send(403, json.dumps({
-                    "ok": False,
-                    "error": f"path not in allowlist: {p}"
-                }))
-                return
-
-            # L7: root boundary check
-            # CHANGED: extended ALLOWED_ROOTS for system-level scan targets
-            if not is_under_any(rp, ALLOWED_ROOTS):
-                self._send(403, json.dumps({
-                    "ok": False,
-                    "error": f"path out of bounds: {p}"
-                }))
-                return
-
-            # Execute
+            item = {"path": p}
             try:
+                k = _key(p)
+                if not k:
+                    raise DeleteError("路径为空")
+
+                # L6: allowlist check（不区分大小写）
+                if k not in allow:
+                    raise DeleteError(
+                        "该路径不在本次报告的白名单里（可能路径写法不一致）",
+                        code="not-allowlisted")
+
+                # 取回白名单里的原始路径来执行，避免用用户传入的变形路径
+                rp = allow[k]
+
+                # L7: root boundary check
+                if not is_under_any(rp, ALLOWED_ROOTS):
+                    raise DeleteError("该路径不在允许清理的范围内",
+                                      code="out-of-bounds")
+
+                # Execute
                 if mode == "open":
                     open_in_file_manager(rp)
+                    item["status"] = "ok"
                 elif not os.path.exists(rp):
-                    pass  # already gone
+                    item["status"] = "ok"
+                    item["note"] = "已不存在，跳过"
                 elif mode == "trash":
-                    move_to_trash(rp)
+                    _do_trash(rp)
+                    item["status"] = "ok"
                 else:
-                    hard_delete(rp)
-                done.append(p)
+                    _do_rm(rp)
+                    item["status"] = "ok"
+                ok_count += 1
+            except DeleteError as e:
+                item["status"] = "failed"
+                item["error"] = e.reason
+                item["code"] = e.code
             except Exception as e:
-                self._send(500, json.dumps({"ok": False, "error": str(e)}))
-                return
+                item["status"] = "failed"
+                item["error"] = f"{type(e).__name__}: {e}"
+                item["code"] = "unexpected"
+            results.append(item)
 
-        self._send(200, json.dumps({"ok": True, "done": done}))
+        # 全部失败时仍返回 200，但 ok=False，方便前端区分
+        self._send(200, json.dumps({
+            "ok": ok_count > 0 or not results,
+            "done": [r["path"] for r in results if r.get("status") == "ok"],
+            "results": results,
+            "ok_count": ok_count,
+            "fail_count": len(results) - ok_count,
+        }, ensure_ascii=False))
 
     def do_OPTIONS(self):
         # CHANGED: CORS preflight for same-origin safety
