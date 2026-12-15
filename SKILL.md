@@ -8,7 +8,7 @@ node_name: C盘清理助手
 
 # ikev-cleaner · C盘清理助手
 
-> 🧹 ikevss 系列 · C 盘智能清理 · 纯 Python 标准库 · 零依赖
+> ikev-cleaner · C 盘智能清理 · 纯 Python 标准库 · 零依赖
 
 纯 Windows 只读存储分析，交互式 HTML 报告 + 一键清理。由 [ikevss](https://github.com/ikevss) 原创开发，专为 Windows 10/11 用户设计。
 
@@ -377,6 +377,13 @@ A: 未测试。开发目标为 Windows 10/11。Win7 上 `os.scandir` 可能不�
 - 聊天软件缓存：微信/企微/钉钉定期在 App 内清理
 
 ## 更新日志
+
+### v1.8.0 — 报告页改版 + GitHub 入口 + 升级提示 (2026-12-15)
+
+- 报告页换成官网同款白底 / 黑色主按钮 / 浅灰卡片风格，品牌统一为 `ikev-cleaner`
+- 报告页侧边栏底部、手机顶栏新增 GitHub 仓库入口
+- 打开报告时对比 GitHub 最新 Release：有新版本会在左下角提示，可点「去升级」
+- 版本号由 `_meta.json` 注入报告页，无需手动同步
 
 ### v1.5.0 — 品牌简化 + 面向小白用户重写 (2026-12-15)
 

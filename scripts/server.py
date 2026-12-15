@@ -26,6 +26,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "assets", "report_template.html")
+META = os.path.join(HERE, "..", "_meta.json")
+
+
+def _read_skill_version():
+    """读取 _meta.json 的版本号，注入报告页用于左下角升级提示。"""
+    try:
+        with open(META, "r", encoding="utf-8") as f:
+            return str(json.load(f).get("version", "")).strip()
+    except Exception:
+        return ""
+
+
+SKILL_VERSION = _read_skill_version()
 HOME = os.path.realpath(os.path.expanduser("~"))
 
 TOKEN = secrets.token_urlsafe(24)
@@ -367,7 +380,8 @@ class Handler(BaseHTTPRequestHandler):
             blob = blob.replace("</script", "<\\/script")
             cfg = json.dumps({"token": TOKEN, "endpoint": "/action"}).replace("</script", "<\\/script")
             html = TPL.replace("__REPORT_DATA__", blob)\
-                      .replace("__DELETE_CONFIG__", cfg)
+                      .replace("__DELETE_CONFIG__", cfg)\
+                      .replace("__SKILL_VERSION__", SKILL_VERSION)
             self._send(200, html, "text/html; charset=utf-8")
         else:
             self._send(404, json.dumps({"ok": False, "error": "not found"}))

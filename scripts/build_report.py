@@ -12,6 +12,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "assets", "report_template.html")
+META = os.path.join(HERE, "..", "_meta.json")
+
+
+def skill_version():
+    """读取 _meta.json 的版本号，注入报告页用于左下角升级提示。"""
+    try:
+        with open(META, "r", encoding="utf-8") as f:
+            return str(json.load(f).get("version", "")).strip()
+    except Exception:
+        return ""
+
 
 # 必需的 top-level keys（缺失会警告但不会阻止生成）
 REQUIRED_KEYS = {"system", "green", "yellow", "red", "summary"}
@@ -90,7 +101,8 @@ def main():
     # Static report has no delete capability (DELETE=null).
     # Delete buttons only appear when served via server.py.
     html = tpl.replace("__REPORT_DATA__", blob_safe)\
-              .replace("__DELETE_CONFIG__", "null")
+              .replace("__DELETE_CONFIG__", "null")\
+              .replace("__SKILL_VERSION__", skill_version())
 
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
