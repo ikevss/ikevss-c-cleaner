@@ -37,7 +37,7 @@ Windows 通常多个盘（C:、D:…）。磁盘总览列出所有盘，但**分
 | `C:\$Recycle.Bin` | 回收站（各盘独立） | 🟢 右键清空即可 | 桌面回收站右键→清空 |
 | `C:\Windows\Temp` | 系统临时文件 | 🟢 可安全清 | 管理员 PowerShell: `del /s /q C:\Windows\Temp\*` |
 | `C:\Windows\SoftwareDistribution` | Windows Update 下载缓存 | 🟢 可安全清（需先停 wuauserv） | `net stop wuauserv & del /s /q Download & net start wuauserv` |
-| `C:\Windows\WinSxS` | 组件存储 (Component Store) | 🔴 绝不能手删 | DISM 可释放部分: `DISM /Online /Cleanup-Image /StartComponentCleanup` |
+| `C:\Windows\WinSxS` | 组件存储 (Component Store) | 🔴 绝不能手删 | **不扫描**，只在长期建议里给 DISM 命令: `DISM /Online /Cleanup-Image /StartComponentCleanup` |
 | `C:\hiberfil.sys` | 休眠文件（大小=内存容量） | 🔴 不要手删 | 关闭休眠: `powercfg /hibernate off` |
 | `C:\pagefile.sys` | 虚拟内存页面文件 | 🔴 不要手删 | 系统自动管理，可通过系统属性调整大小 |
 
@@ -66,6 +66,19 @@ Windows 通常多个盘（C:、D:…）。磁盘总览列出所有盘，但**分
 | `%USERPROFILE%\.cargo` | Rust 工具链 | 🟡 重装耗时 |
 | `%USERPROFILE%\.pnpm-store` | pnpm 全局存储 | 🟡 |
 
+### AI 开发者缓存（v1.3.0 新增）
+
+| 目录 | 装什么 | 典型分级 |
+|---|---|---|
+| `%USERPROFILE%\.ollama` | Ollama 本地模型（`.ollama\models\blobs` 里是大文件） | 🟡 用 `ollama list` 确认后 `ollama rm` 删单个模型 |
+| `%LOCALAPPDATA%\Docker\wsl\*\ext4.vhdx` | Docker Desktop 虚拟磁盘（单文件，可能几十 GB） | 🟡 用 `docker system prune` 回收，别直接删文件 |
+| `%LOCALAPPDATA%\Packages\*\LocalState\ext4.vhdx` | WSL 发行版虚拟磁盘 | 🔴 删了就丢发行版，用 `wsl --unregister` |
+| `%USERPROFILE%\*conda3\pkgs` | conda 包缓存 | 🟢 `conda clean --all` |
+| `%USERPROFILE%\.cache\huggingface` | HuggingFace 模型缓存 | 🟡 用 `huggingface-cli scan-cache` 后按需删 |
+
+> 说明：HuggingFace 默认落在 `%USERPROFILE%\.cache\huggingface`，已被 `.cache` 这一项覆盖，
+> 报告里会看到 `.cache` 整项，不会单独重复列出。
+
 ## 系统占用（不上灯，归蓝色"系统及其他"，间接释放写 long_term）
 
 - `C:\Windows\WinSxS`：组件存储，**绝不能手删**，用 `DISM /StartComponentCleanup`
@@ -86,6 +99,24 @@ Windows 通常多个盘（C:、D:…）。磁盘总览列出所有盘，但**分
 
 `server.py` 在 Windows 用 ctypes 调 `SHFileOperationW`(FOF_ALLOWUNDO) 送进回收站；纯标准库。🟢 项的 `trash_paths` 应在用户配置文件（`%USERPROFILE%`）或允许的系统目录（`C:\ProgramData`、`C:\Windows\Temp`）内，便于白名单与越界校验通过。
 
+### 失败处理（v1.4.0）
+
+| 情况 | 现在的行为 |
+|---|---|
+| 文件被其他程序占用（返回码 32/33） | 登记为「下次开机自动删除」（`MoveFileExW` + `MOVEFILE_DELAY_UNTIL_REBOOT`），提示用户关掉占用程序后重试 |
+| 系统保护目录（返回码 120/124） | **不删除**，提示改用「在资源管理器打开」手动处理 |
+| 路径不在白名单 | 拒绝该条目并说明原因，**不影响同批其他条目** |
+| 路径越界（不在允许根目录内） | 拒绝该条目，文件不会被删除 |
+| 路径已不存在 | 视为已完成，跳过 |
+
+> v1.3.0 及之前：返回码 120/124 会**静默降级为永久删除**（用户点「可撤销」实际不可逆），
+> 占用文件则直接报错无解。v1.4.0 已修正。
+
+### 路径比较规则
+
+白名单比较按 Windows 语义**不区分大小写**（`normcase` + `normpath`）：
+`C:\Users\X` 与 `c:\users\x` 视为同一路径，尾反斜杠与重复分隔符会被归一。
+
 ## Windows 扫描 VS 原版 storage-analyzer 差异
 
 | 原版扫描 | Windows 版新增 |
@@ -103,3 +134,4 @@ Windows 通常多个盘（C:、D:…）。磁盘总览列出所有盘，但**分
 | ❌ | windows_update |
 | ❌ | hiberfil.sys / pagefile.sys 检测 |
 | dev_caches (7项) | dev_caches (12项，新增 nuget/playwright/go-build/pnpm) |
+| ❌ | AI 开发缓存（Ollama / Docker / WSL / conda，v1.3.0 新增） |

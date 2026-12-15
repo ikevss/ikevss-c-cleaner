@@ -111,6 +111,7 @@ python scripts/scan.py > %TEMP%\storage_scan.json
 
 扫描 12 组目标（详见 [references/windows.md](references/windows.md)），耗时约 9-15s（SSD）。
 读不到的目录标 `denied`。
+`--min-mb` 控制最小上报体积（默认 50MB），全局统一生效。
 
 ### Step 3 分析与分级
 
@@ -309,6 +310,14 @@ A: 不会。全程只读操作（`os.scandir` + `shutil.disk_usage`），不创�
 **Q: 🟢 绿色项删除后数据能恢复吗？**
 A: 默认使用"移到回收站"模式（`SHFileOperationW` + `FOF_ALLOWUNDO`），可撤销。仅当你手动勾选"直接删除"选项时才是永久删除。
 
+**Q: 点删除提示"文件正在被其他程序使用"怎么办？**
+A: 说明该文件正被别的程序占用（编辑器、IDE、终端等）。关掉占用它的程序后重试，
+或点"重试 N 项"。若程序一时关不掉，系统会把它登记为「下次开机自动删除」。
+
+**Q: 点删除提示"该路径不在本次报告的白名单里"？**
+A: 说明这个路径和报告里记录的不一致（常见于盘符大小写、尾反斜杠写法不同）。
+刷新报告页面重新生成即可；仍然不行说明该项本就不在清理范围内。
+
 **Q: 清理 Windows Installer 目录安全吗？**
 A: 不能手动删文件，必须用 DISM 命令：`DISM /Online /Cleanup-Image /StartComponentCleanup /ResetBase`。手动删除可能导致 Windows Update 和软件卸载功能异常。
 
@@ -344,7 +353,7 @@ A: 未测试。开发目标为 Windows 10/11。Win7 上 `os.scandir` 可能不�
 ## 平台状态
 
 - **Windows 10/11**：完整实现并实测（扫描/报告/一键删除全验证）。
-- 覆盖 12 组扫描目标：用户目录、AppData、Downloads、Program Files、Installer、ProgramData、回收站、WinSxS、Windows Temp、SoftwareDistribution、开发缓存 × 12 种、系统文件检测。
+- 覆盖 12 组扫描目标：用户目录、AppData、Downloads、Program Files、Installer、ProgramData、回收站、Windows Temp、SoftwareDistribution、开发缓存 × 16 种、系统文件检测。WinSxS 组件存储**不扫描**（绝不能手删），只在长期建议里给 DISM 命令。
 
 ## 与社区版 storage-analyzer 的差异
 
@@ -360,6 +369,7 @@ A: 未测试。开发目标为 Windows 10/11。Win7 上 `os.scandir` 可能不�
 | 长路径处理 | 无 | `\\?\` 前缀 |
 | 回收站查询 | 无 | Windows API |
 | hiberfil/pagefile | 未检测 | 已检测 |
+| AI 开发缓存 | 未覆盖 | Ollama / Docker / WSL / conda / HuggingFace |
 | 安全校验层数 | 3 层 | 7 层 |
 | 确认门机制 | 无 | 有（Step 3 强制暂停） |
 | 标签体系 | 3 级 | 11 种互斥标签 + 正反例 |
@@ -373,6 +383,23 @@ A: 未测试。开发目标为 Windows 10/11。Win7 上 `os.scandir` 可能不�
 - 聊天软件缓存：微信/企微/钉钉定期在 App 内清理
 
 ## 更新日志
+
+### v1.3.0 — AI 开发缓存扩展 + 缺陷修复 (2026-12-15)
+
+**新增**：
+- 开发缓存新增 4 类 AI 开发大头：Ollama 模型（`~/.ollama`）、Docker 虚拟磁盘
+  （`%LOCALAPPDATA%\Docker\wsl\*\ext4.vhdx`）、WSL 发行版磁盘
+  （`%LOCALAPPDATA%\Packages\*\LocalState\ext4.vhdx`）、conda 包缓存（`~\*conda3\pkgs`）
+- 扫描器支持通配路径与单文件（`.vhdx` 是单个大文件）
+- 补齐 MIT `LICENSE` 文件 + 新增 `CHANGELOG.md`
+
+**修复**：
+- `--include-hidden` 定义了但从未使用（隐藏目录本就在范围内），改为显式标注保留兼容
+- 扫描目标自带的体积阈值（floor）是死代码，实际被全局 `--min-mb` 覆盖，现统一由 `--min-mb` 控制
+
+**文档**：
+- 修正「覆盖 WinSxS」的错误说法：该目录**从不扫描**（绝不能手删），只在长期建议里给 DISM 命令
+- 开发缓存数量由 12 种更新为 16 种
 
 ### v1.2.0 — 报告视觉重设计 (2026-08-14)
 

@@ -34,7 +34,7 @@
 
 一个 Claude Code Skill。装好后，你对 AI 说句话，它就会：
 
-- **扫描** 12 组目录（包括普通工具扫不到的系统盲区：Installer、ProgramData、回收站等）
+- **扫描** 12 组目录（包括普通工具扫不到的系统盲区：Installer、ProgramData、回收站等），开发缓存覆盖 16 种，含 Ollama / Docker / WSL / conda 等 AI 开发大头
 - 把所有占用空间的条目分成三种颜色——🟢 可以放心清的 / 🟡 需要你想一想的 / 🔴 最好别手碰的
 - 在浏览器里打开一份交互式报告，**绿色项你点一下按钮就直接清进回收站了**
 
@@ -107,6 +107,8 @@ ikevss-c-cleaner/
 │   ├── scan.py                   # 只读扫描器
 │   ├── build_report.py           # 报告生成器
 │   └── server.py                 # HTTP 服务 + 删除 API
+├── LICENSE                       # MIT 许可证
+├── CHANGELOG.md                  # 更新日志
 ├── assets/
 │   └── report_template.html      # 交互式 HTML 报告
 ├── docs/
@@ -141,7 +143,8 @@ ikevss-c-cleaner/
   pip Cache · npm · Yarn · pnpm<br>
   Cargo · Gradle · Maven · NuGet<br>
   Go build · Playwright<br>
-  uv Cache · .cache · .npm
+  uv Cache · .cache · .npm<br>
+  <b>Ollama · Docker · WSL · conda</b>
 </td></tr>
 </table>
 

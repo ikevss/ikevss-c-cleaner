@@ -1,6 +1,7 @@
 """ikevss Windows C盘清理 — 只读存储扫描器
 
-纯 Windows 只读扫描，覆盖 12 组目标（含 Installer/ProgramData/回收站/WinSxS 等系统盲区）。
+纯 Windows 只读扫描，覆盖 12 组目标（含 Installer/ProgramData/回收站等系统盲区）。
+WinSxS 组件存储不扫描（绝不能手删），只在长期建议里给 DISM 命令。
 输出 JSON 供 AI Agent 分析和分级。
 
 STRICTLY READ-ONLY. Uses os.scandir exclusively. Zero third-party dependencies.
@@ -22,6 +23,7 @@ import shutil
 import sys
 import time
 import argparse
+import glob
 from pathlib import Path
 
 HOME = os.path.expanduser("~")
@@ -170,28 +172,31 @@ def file_size_if_exists(path: str) -> int:
 # ── Windows targets ──────────────────────────────────────────────────────
 
 def get_targets():
-    """Return list of (key, path, min_kb) scan targets."""
+    """Return list of (key, path) scan targets.
+
+    最小体积阈值统一由 --min-mb 控制（默认 50MB），不再按目录单独设置。
+    """
     return [
         # --- user directories (original) ---
-        ("user_profile",     USERPROFILE,                  102400),
-        ("appdata_local",    LOCALAPPDATA,                  51200),
-        ("appdata_roaming",  APPDATA,                       51200),
-        ("downloads",        os.path.join(USERPROFILE, "Downloads"), 51200),
+        ("user_profile",     USERPROFILE),
+        ("appdata_local",    LOCALAPPDATA),
+        ("appdata_roaming",  APPDATA),
+        ("downloads",        os.path.join(USERPROFILE, "Downloads")),
 
         # --- system application dirs (original) ---
-        ("program_files",    r"C:\Program Files",          102400),
-        ("program_files_x86", r"C:\Program Files (x86)",   102400),
+        ("program_files",    r"C:\Program Files"),
+        ("program_files_x86", r"C:\Program Files (x86)"),
 
         # NEW: system-level directories that were blind spots
-        ("program_data",     r"C:\ProgramData",            102400),
-        ("windows_temp",     r"C:\Windows\Temp",           51200),
-        ("windows_installer", r"C:\Windows\Installer",    102400),
+        ("program_data",     r"C:\ProgramData"),
+        ("windows_temp",     r"C:\Windows\Temp"),
+        ("windows_installer", r"C:\Windows\Installer"),
         # NEW: $Recycle.Bin (skip individual files — just report total)
-        ("recycle_bin",      r"C:\$Recycle.Bin",          102400),
-        ("windows_update",   r"C:\Windows\SoftwareDistribution", 51200),
+        ("recycle_bin",      r"C:\$Recycle.Bin"),
+        ("windows_update",   r"C:\Windows\SoftwareDistribution"),
 
         # --- dev caches (expanded) ---
-        ("dev_caches",       None,                          51200),
+        ("dev_caches",       None),
     ]
 
 
@@ -213,7 +218,24 @@ def get_dev_cache_paths() -> list:
         ("ms-playwright",  os.path.join(local, "ms-playwright")),
         ("go-build",       os.path.join(local, "go-build")),
         ("pnpm-store",     os.path.join(local, "pnpm-store")),
+        # NEW: AI 开发者大户 —— 模型与虚拟磁盘（可能是单文件或通配路径）
+        # 注：HuggingFace 缓存默认在 %USERPROFILE%\.cache\huggingface，
+        #     已被上面的 .cache 覆盖，不重复加，避免同组重复计数。
+        ("Ollama 模型",     os.path.join(profile, ".ollama")),
+        ("Docker 虚拟磁盘", os.path.join(local, "Docker", "wsl", "*", "ext4.vhdx")),
+        ("WSL 发行版磁盘",  os.path.join(local, "Packages", "*", "LocalState", "ext4.vhdx")),
+        ("conda 包缓存",    os.path.join(profile, "*conda3", "pkgs")),
     ]
+
+
+def expand_pattern(p: str) -> list:
+    """把含通配符（* ? [）的路径展开成实际路径列表；无通配符时原样返回单元素列表。"""
+    if any(ch in p for ch in "*?["):
+        try:
+            return sorted(glob.glob(p))
+        except OSError:
+            return []
+    return [p]
 
 
 # ── system info ──────────────────────────────────────────────────────────
@@ -279,7 +301,7 @@ def parse_args():
     p.add_argument("--min-mb", type=int, default=50,
                    help="Minimum size in MB to report (default: 50)")
     p.add_argument("--include-hidden", action="store_true",
-                   help="Include hidden directories")
+                   help="保留兼容：隐藏目录默认已包含（os.listdir 不按属性过滤），此参数无额外效果")
     p.add_argument("--cache", action="store_true",
                    help="Use/update ~/.cache/storage-scan/ cache (24h TTL)")
     return p.parse_args()
@@ -331,22 +353,26 @@ def main():
     groups = {}
     denied_all = []
 
-    for key, path, floor in targets:
+    for key, path in targets:
         if key == "dev_caches":
             dev = []
             for label, dp in get_dev_cache_paths():
-                if not os.path.isdir(dp):
-                    continue
-                try:
-                    kb = (dir_size_flat(dp) if args.quick
-                          else dir_size_bytes(dp)) // 1024
-                except (PermissionError, OSError):
-                    denied_all.append(dp)
-                    continue
-                if kb < min_kb:
-                    continue
-                dev.append({"name": label, "path": dp,
-                            "size_kb": kb, "size_h": human(kb)})
+                for target in expand_pattern(dp):
+                    try:
+                        if os.path.isdir(target):
+                            kb = (dir_size_flat(target) if args.quick
+                                  else dir_size_bytes(target)) // 1024
+                        elif os.path.isfile(target):
+                            kb = os.path.getsize(target) // 1024
+                        else:
+                            continue
+                    except (PermissionError, OSError):
+                        denied_all.append(target)
+                        continue
+                    if kb < min_kb:
+                        continue
+                    dev.append({"name": label, "path": target,
+                                "size_kb": kb, "size_h": human(kb)})
             dev.sort(key=lambda r: r["size_kb"], reverse=True)
             groups[key] = dev
         else:
